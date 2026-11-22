@@ -38,11 +38,11 @@ select.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .filters .reset[disabled] { color: var(--line-2); cursor: default; text-decoration: none; }
 .filters .count { margin-left: auto; color: var(--ink-3); font-size: 12px; padding-bottom: 7px; }
 
-.tabs { display: flex; flex-wrap: wrap; column-gap: 16px; padding: 0 32px; align-items: flex-end; }
-.tabs .group { display: flex; gap: 15px; align-items: flex-end; }
+.tabs { display: flex; flex-wrap: wrap; column-gap: 14px; padding: 0 32px; align-items: flex-end; }
+.tabs .group { display: flex; gap: 13px; align-items: flex-end; }
 .tabs .group.end { margin-left: auto; }
 .tabs .glabel { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); padding: 0 0 12px 14px; white-space: nowrap; border-left: 1px solid var(--line); }
-.tabs a { color: var(--ink-3); text-decoration: none; padding: 9px 0 10px; border-bottom: 2px solid transparent; white-space: nowrap; font-size: 13px; }
+.tabs a { color: var(--ink-3); text-decoration: none; padding: 9px 0 10px; border-bottom: 2px solid transparent; white-space: nowrap; font-size: 12.5px; }
 .tabs a:hover { color: var(--ink); }
 .tabs a.on { color: var(--ink); border-bottom-color: var(--ink); }
 
@@ -152,3 +152,11 @@ details summary { cursor: pointer; font-size: 13px; list-style: none; }
 details summary::-webkit-details-marker { display: none; }
 details summary::before { content: "+"; display: inline-block; width: 16px; color: var(--ink-3); }
 details[open] summary::before { content: "−"; }
+
+/* Analysis charts (matplotlib / seaborn SVG) */
+h3.section { font-size: 10.5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); margin: 8px 0 10px; }
+.card.fig { display: flex; flex-direction: column; }
+.card.fig.wide { grid-column: 1 / -1; }
+.card.fig img { display: block; width: 100%; height: auto; margin: 6px 0 4px; }
+.card.fig.wide img { max-width: 1240px; }
+.take { font-size: 13px; color: var(--ink-2); margin: auto 0 0; padding-top: 10px; border-top: 1px solid var(--line); }

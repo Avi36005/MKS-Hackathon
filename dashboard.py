@@ -246,6 +246,11 @@ def export(build=None, site=SITE):
     if not (build / 'manifest.json').exists():
         raise SystemExit('No published build found. Run python run.py first.')
     data = build_data(build)
+    try:
+        from figures import draw
+    except ImportError as error:
+        raise SystemExit('The dashboard charts need matplotlib and seaborn: pip install -r requirements.txt') from error
+    data['figures'] = draw(build, site / 'figures')
     text = json.dumps(data, separators=(',', ':'), allow_nan=False)
     write_atomic(site / 'data.js', 'window.CELERIS=' + text + ';\n')
     library = plotly_js()

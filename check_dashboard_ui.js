@@ -65,9 +65,11 @@ async function main() {
     "return {status: document.body.dataset.status, rows: document.querySelectorAll('.card.astable tbody tr').length};");
   await step('forecast csv for family', null, download("document.querySelector('[data-view=downloads]').click(); document.querySelector('[data-dl=forecast]').click();"));
   await step('clear filters', "document.querySelector('.reset').click();", state);
-  for (const v of ['overview', 'health', 'explorer', 'anomalies', 'stockouts', 'drivers', 'forecast', 'whatif', 'procurement', 'lifecycle', 'exceptions', 'downloads']) {
+  for (const v of ['overview', 'health', 'explorer', 'anomalies', 'stockouts', 'drivers', 'forecast', 'whatif', 'procurement', 'lifecycle', 'exceptions', 'analysis', 'downloads']) {
     await step('tab ' + v, `document.querySelector('[data-view=${v}]').click();`);
   }
+  await step('analysis charts load', "document.querySelector('[data-view=analysis]').click(); await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));",
+    "const imgs = [...document.querySelectorAll('.card.fig img')]; return {status: document.body.dataset.status, images: imgs.length, loaded: imgs.filter(i => i.naturalWidth > 0).length};");
   await step('explorer drill to family', "document.querySelector('[data-view=explorer]').click(); document.querySelector('tr[data-set]').click();",
     "return {status: document.body.dataset.status, family: document.querySelector('select[data-dim=family]').value, crumbs: document.querySelectorAll('.crumbs a').length};");
   await step('explorer drill to sku', "document.querySelector('tr[data-set]').click();",
@@ -89,7 +91,7 @@ async function main() {
   await step('exceptions by change', "document.querySelector('[data-view=exceptions]').click(); document.querySelector('[data-ui=rank][data-v=change]').click();",
     "return {status: document.body.dataset.status, rows: document.querySelectorAll('tbody tr').length};");
   await open('#overview?sku=PTC-029');
-  for (const v of ['overview', 'health', 'explorer', 'anomalies', 'stockouts', 'drivers', 'forecast', 'whatif', 'procurement', 'lifecycle', 'exceptions', 'downloads']) {
+  for (const v of ['overview', 'health', 'explorer', 'anomalies', 'stockouts', 'drivers', 'forecast', 'whatif', 'procurement', 'lifecycle', 'exceptions', 'analysis', 'downloads']) {
     await step('launch SKU tab ' + v, `document.querySelector('[data-view=${v}]').click();`);
   }
   console.log(JSON.stringify({ steps, errors }));

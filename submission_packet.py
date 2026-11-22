@@ -11,7 +11,7 @@ from dashboard import SITE, export
 
 ROOT=Path(__file__).resolve().parent
 SOURCE=['README.md','requirements.txt','run.py','forecasting.py','cleaning.py','verify.py',
-        'check_dashboard.py','check_dashboard_ui.js','verify_training.py','dashboard.py','dashboard/index.html','dashboard/app.js',
+        'check_dashboard.py','check_dashboard_ui.js','verify_training.py','dashboard.py','figures.py','dashboard/index.html','dashboard/app.js',
         'dashboard/model.js','dashboard/style.css','advanced_model.py','structural_features.py',
         'finalize_training.py','training_report.py','ensemble_forecast.py','econometric_model.py','train_econometric.py','neural_model.py','train_neural.py','select_models.py','train_session.py','submission_packet.py','train_ridge_baseline.py','macro_adjustment.py','macro_features.py','train_macro.py','event_adjustment.py']
 
@@ -56,7 +56,7 @@ def package():
             bundle.write(ROOT/'README.md','README.md')
             for file in files:
                 bundle.write(ROOT/file,'project/'+file)
-            for generated in ['data.js','plotly.min.js']:
+            for generated in ['data.js','plotly.min.js']+sorted('figures/'+p.name for p in (SITE/'figures').glob('*.svg')):
                 bundle.write(SITE/generated,'project/dashboard/'+generated)
             bundle.write(archive,'project/'+archive.name)
             for artifact in sorted(build.iterdir()):

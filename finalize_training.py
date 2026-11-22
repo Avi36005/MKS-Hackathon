@@ -106,7 +106,8 @@ def main(wait=False):
     readme,report=summarize(newbuild,settings,audit)
     (staging/'README.md').write_text(readme)
     (staging/'TRAINING_RESULTS.md').write_text(report)
-    required=['numpy==2.3.3','pandas==2.3.3','pyarrow==19.0.1','scipy==1.16.2','plotly==6.7.0']
+    required=['numpy==2.3.3','pandas==2.3.3','pyarrow==19.0.1','scipy==1.16.2','plotly==6.7.0',
+              'matplotlib==3.11.2','seaborn==0.13.2']
     engines={m['config']['engine'] for m in settings['members']}
     deps={'catboost':'catboost==1.2.10','lightgbm':'lightgbm==4.5.0','neural':'torch==2.15.0'}
     required.extend(deps[e] for e in sorted(engines) if e in deps)

@@ -854,6 +854,22 @@
       `<table class="t"><thead><tr><th>File</th><th class="n">Size</th></tr></thead><tbody>${D.meta.files.map(([f, n]) => `<tr><td>${esc(f)}</td><td class="n">${(n / 1e6).toFixed(n < 1e5 ? 2 : 1)} MB</td></tr>`).join('')}</tbody></table></section>`;
   }
 
+  function analysis() {
+    const figs = D.figures || [];
+    if (!figs.length) {
+      view.innerHTML = head('both', 'Analysis charts', '') + empty('Charts not generated. Run <code>python dashboard.py</code> with matplotlib and seaborn installed.');
+      return;
+    }
+    const block = (part, title) => {
+      const items = figs.filter(f => f.part === part);
+      return `<h3 class="section">${title}</h3><div class="grid2 row">` + items.map(f =>
+        `<section class="card fig${f.wide ? ' wide' : ''}"><div class="ch"><div><h3>${esc(f.title)}</h3><p class="cs">${esc(f.caption)}</p></div></div>` +
+        `<img src="figures/${esc(f.file)}" alt="${esc(f.title)}"><p class="take"><b>Takeaway.</b> ${esc(f.takeaway)}</p></section>`).join('') + '</div>';
+    };
+    view.innerHTML = head('both', 'Analysis charts', 'Statistical charts drawn with matplotlib and seaborn from the same pipeline outputs. They cover all series; the filters above do not apply on this page.') +
+      block('forecast', `Prediction · ${windowLabel(FM[0], FM[F - 1])} and the backtest`) + block('history', `Training data · ${windowLabel(HM[0], HM[H - 1])}`);
+  }
+
   /* ---------- CSV downloads ---------- */
   function csv(file, header, rows) {
     const q = v => { const s = v === null || v === undefined || (typeof v === 'number' && v !== v) ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -923,6 +939,7 @@
     { id: 'procurement', label: 'Procurement', part: 'forecast', render: procurement },
     { id: 'lifecycle', label: 'Lifecycle & events', part: 'forecast', render: lifecycle },
     { id: 'exceptions', label: 'Exceptions', part: 'forecast', render: exceptions },
+    { id: 'analysis', label: 'Analysis', part: 'both', render: analysis },
     { id: 'downloads', label: 'Downloads', part: 'both', render: downloadsView },
   ];
   const BYID = Object.fromEntries(VIEWS.map(v => [v.id, v]));
@@ -930,7 +947,7 @@
   function renderTabs() {
     const link = v => `<a href="#${v.id}" data-view="${v.id}" class="${v.id === state.view ? 'on' : ''}"${v.id === state.view ? ' aria-current="page"' : ''}>${esc(v.label)}</a>`;
     const group = (label, part) => `<div class="group"><span class="glabel">${label}</span>${VIEWS.filter(v => v.part === part).map(link).join('')}</div>`;
-    tabsEl.innerHTML = link(VIEWS[0]) + group('Training data', 'history') + group('Prediction', 'forecast') + `<div class="group end">${link(BYID.downloads)}</div>`;
+    tabsEl.innerHTML = link(VIEWS[0]) + group('Training data', 'history') + group('Prediction', 'forecast') + `<div class="group end">${link(BYID.analysis)}${link(BYID.downloads)}</div>`;
   }
 
   function context() {

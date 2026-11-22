@@ -26,7 +26,7 @@ from dashboard import KEY4, SITE, export
 ROOT = Path(__file__).resolve().parent
 OUT = (ROOT / 'outputs').resolve()
 VIEWS = ['overview', 'health', 'explorer', 'anomalies', 'stockouts', 'drivers', 'forecast', 'whatif',
-         'procurement', 'lifecycle', 'exceptions', 'downloads']
+         'procurement', 'lifecycle', 'exceptions', 'analysis', 'downloads']
 CASES = [{}, {'family': 'Brake & Safety Systems'}, {'region': 'Middle East & Africa'}, {'channel': 'Export'},
          {'customer': 'Orion Driveline', 'region': 'North America'}, {'sku': 'BSS-001', 'region': 'North America'},
          {'sku': 'PTC-029'}]
@@ -109,6 +109,23 @@ class DashboardChecks(unittest.TestCase):
             running = step['value'] if step['kind'] != 'relative' else running + step['value']
             if step['kind'] == 'total':
                 self.assertEqual(running, step['value'], step['label'])
+
+    def test_analysis_charts_drawn(self):
+        figures = self.data['figures']
+        self.assertGreaterEqual(len(figures), 10)
+        self.assertEqual(len({f['file'] for f in figures}), len(figures))
+        drawn = {p.name for p in (SITE / 'figures').glob('*.svg')}
+        self.assertEqual(drawn, {f['file'] for f in figures}, 'Stale or missing chart files')
+        for f in figures:
+            with self.subTest(chart=f['file']):
+                text = (SITE / 'figures' / f['file']).read_text()
+                self.assertIn('<svg', text[:2000])
+                self.assertTrue(5_000 < len(text) < 1_000_000, len(text))
+                self.assertIn(f['part'], {'history', 'forecast'})
+                self.assertTrue(f['title'] and f['caption'] and f['takeaway'])
+                self.assertNotIn('nan', f['takeaway'].lower())
+        coverage = next(f for f in figures if f['file'] == 'coverage.svg')
+        self.assertIn(f"{100 * self.manifest['coverage_80']:.1f}%", coverage['takeaway'])
 
     def test_no_results_typed_into_page(self):
         code = (SITE / 'app.js').read_text() + (SITE / 'index.html').read_text() + (SITE / 'model.js').read_text()
@@ -204,6 +221,9 @@ class DashboardChecks(unittest.TestCase):
         self.assertEqual(steps[f"celeris_anomalies_{chip.lower().replace(' ', '_')}.csv"]['lines'], int(self.flags.Type.eq(chip).sum()))
         self.assertNotEqual(steps['family filter']['count'], steps['load overview']['count'])
         self.assertEqual(steps['breadcrumb back to all']['family'], '')
+        charts = steps['analysis charts load']
+        self.assertEqual(charts['loaded'], charts['images'])
+        self.assertEqual(charts['images'], len(self.data['figures']))
 
 
 if __name__ == '__main__':
