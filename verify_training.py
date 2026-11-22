@@ -1,0 +1,81 @@
+"""Regression tests for forecast-origin isolation and unseen successor products."""
+from pathlib import Path
+import unittest
+import numpy as np
+import pandas as pd
+
+from advanced_model import DemandPanel, model_features, train_rows
+from econometric_model import macro_design
+from train_session import load_test
+
+ROOT=Path(__file__).resolve().parent
+
+
+class TemporalChecks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        out=ROOT/'outputs'
+        cls.panel=DemandPanel(pd.read_parquet(out/'history.parquet'),load_test(),
+                              pd.read_csv(out/'master.csv',keep_default_na=False).set_index('SKU_ID'),
+                              pd.read_csv(out/'events_calendar.csv',keep_default_na=False),
+                              pd.read_csv(out/'macro.csv').set_index('Date'))
+
+    def test_development_labels_do_not_reach_holdout(self):
+        self.assertEqual(str(self.panel.dates[56+18]),'2025-03')
+        self.assertEqual(str(self.panel.dates[75]),'2025-04')
+
+    def test_future_sales_cannot_change_features_or_training_labels(self):
+        p=self.panel
+        cutoff=45
+        config={'structural':True, 'seed':8, 'stride':6, 'rows_per_origin':300,
+                'half_life':36,'volume_weight':.5,'anchor':1}
+        x=model_features(p,cutoff,config)
+        data=train_rows(p,cutoff,config)
+        save=p.y[cutoff:].copy()
+        try:
+            p.y[cutoff:]=98765
+            p.features.cache_clear()
+            np.testing.assert_equal(x,model_features(p,cutoff,config))
+            for before,after in zip(data,train_rows(p,cutoff,config)):
+                np.testing.assert_equal(before,after)
+        finally:
+            p.y[cutoff:]=save
+            p.features.cache_clear()
+
+    def test_macro_proxy_freezes_at_origin(self):
+        cutoff=45
+        p=self.panel
+        baseline=macro_design(p,cutoff,2,.5)
+        save=p.macro[cutoff:].copy()
+        try:
+            p.macro[cutoff:]=999999
+            np.testing.assert_array_equal(baseline,macro_design(p,cutoff,2,.5))
+        finally:
+            p.macro[cutoff:]=save
+
+    def test_macro_adjustment_ignores_future_demand(self):
+        from macro_adjustment import factors
+        p=self.panel
+        macro=pd.read_csv(ROOT/'outputs'/'macro.csv').set_index('Date')
+        config={'indicator':'ISM_Manufacturing_PMI','window':36,'strength':.5,'reference':3,'min_corr':.3}
+        cutoff=75
+        before=factors(p,cutoff,macro,config)
+        save=p.y[cutoff:].copy()
+        try:
+            p.y[cutoff:]=98765
+            np.testing.assert_array_equal(before,factors(p,cutoff,macro,config))
+        finally:
+            p.y[cutoff:]=save
+        self.assertTrue(np.isfinite(before).all() and (before>0).all())
+
+    def test_planned_successors_have_finite_feature_scales(self):
+        p=self.panel
+        missing=~np.isfinite(p.y).any(axis=0)
+        successors=missing & (p.predecessor>=0)
+        self.assertGreater(successors.sum(),0)
+        scale=p.features(94)[1]
+        np.testing.assert_equal(scale[successors],scale[p.predecessor[successors]])
+
+
+if __name__=='__main__':
+    unittest.main(verbosity=2)
