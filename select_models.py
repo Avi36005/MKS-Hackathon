@@ -9,6 +9,8 @@ import pandas as pd
 from advanced_model import DemandPanel
 from train_session import load_test, DEV, ROOT, SESSION
 
+SCENARIOS = (.9, 1., 1.1)
+
 
 def select(session=SESSION):
     data = (ROOT / (session / 'original-build.txt').read_text().strip()).resolve()
@@ -21,15 +23,23 @@ def select(session=SESSION):
     true = [y[m].astype('float64') for y, m in zip(actuals, mask)]
     totals = [a.sum() for a in true]
 
+    def scenario_wape(rounded, y):
+        # Average WAPE when realised demand lands 10% below, on, or 10% above the observed
+        # path. This rewards forecasts that degrade gracefully under a level shock.
+        return float(np.mean([np.abs(rounded-g*y).sum()/(g*y).sum() for g in SCENARIOS]))
+
     def evaluate(prediction):
         folds=[]
         for y,p,total in zip(true,prediction,totals):
-            error = np.rint(p)-y
-            folds.append([np.abs(error).sum()/total, error.sum()/total])
-        wape, bias = np.array(folds).T
-        # Bias contributes only beyond a two percent band. WAPE stays the primary objective.
-        score = float(np.mean(wape + .12*np.maximum(0,abs(bias)-.02)))
-        return score, folds
+            rounded = np.rint(p)
+            error = rounded-y
+            folds.append([np.abs(error).sum()/total, error.sum()/total, scenario_wape(rounded, y)])
+        wape, bias, robust = np.array(folds).T
+        # Scenario-robust objective: mean scenario WAPE plus half the worst development
+        # window, so one lucky window cannot carry a blend. Bias contributes only beyond
+        # a two percent band.
+        score = float(np.mean(robust) + .5*np.max(robust) + .12*np.mean(np.maximum(0,abs(bias)-.02)))
+        return score, [row[:2] for row in folds]
 
     pool = []
     for folder in [session,session/'structural',session/'econometric',session/'neural',session/'ridge',*sorted(session.glob('macro[0-9]*'))]:
@@ -84,14 +94,12 @@ def select(session=SESSION):
             member['weight']*=1-weight
         chosen.append({'trial':entry[3],'config':entry[1],'weight':weight})
     # A small global correction is fitted on development only and is frozen for evaluation.
-    # It minimizes mean development WAPE, the competition metric, without the bias penalty.
-    def plain_wape(prediction):
-        folds=evaluate(prediction)[1]
-        return float(np.mean([row[0] for row in folds])), folds
+    # It uses the same scenario-robust objective over a grid wide enough that the choice
+    # is not pinned to an edge.
     candidates=[]
-    for v in [.98,.99,1.,1.01,1.02,1.03,1.04]:
-        score,fold_scores=plain_wape([a*v for a in forecast])
-        candidates.append((score,v,fold_scores))
+    for v in np.round(np.arange(.90,1.045,.01),2):
+        score,fold_scores=evaluate([a*v for a in forecast])
+        candidates.append((score,float(v),fold_scores))
     _,multiplier,folds=min(candidates,key=lambda c:c[0])
     # The organizer supplies macro indicators for the forecast window. Choose a shrunken
     # indicator adjustment on the same development windows; history after each origin is unused.
@@ -103,11 +111,12 @@ def select(session=SESSION):
         with np.load(folder/f'pred-{int(number):04d}.npz') as bundle:
             return [bundle[f'arr_{i}'].astype('float64') for i in range(len(DEV))]
     ensemble=[sum(m['weight']*full_prediction(m['trial'])[i] for m in chosen)*multiplier for i in range(len(DEV))]
-    adjustment,before,after=choose(panel,macro,ensemble,DEV)
+    adjustment,before,after=choose(panel,macro,ensemble,DEV,SCENARIOS)
     result={'members':chosen,'multiplier':multiplier,'development_origins':DEV,
             'development_scores':[{'WAPE':float(row[0]),'bias':float(row[1])} for row in folds],
             'macro_adjustment':adjustment,
             'macro_adjustment_development_wape':{'before':before,'after':after},
+            'selection_objective':'mean scenario WAPE (demand x0.9/1.0/1.1) + 0.5 x worst development window + bias penalty beyond 2%',
             'completed_trials':len(pool)}
     return result
 
