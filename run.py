@@ -8,6 +8,7 @@ import zipfile
 import pandas as pd
 from cleaning import clean, require, KEY
 from forecasting import forecast
+from dashboard import export as export_dashboard
 
 ROOT=Path(__file__).resolve().parent
 FILES=['train','test','sample_submission','events_calendar','sku_master','inventory_stockouts','macro_indicators']
@@ -57,6 +58,8 @@ def main():
         link=builds/('link-'+out.name)
         link.symlink_to(dest.relative_to(ROOT))
         os.replace(link,ROOT/'outputs')
+        # Refresh the static dashboard from the build that was just published.
+        export_dashboard(ROOT/'outputs')
         print(json.dumps(result,indent=2))
 
 

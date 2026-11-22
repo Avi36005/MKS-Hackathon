@@ -34,7 +34,7 @@ Extract the submission ZIP, then open its project directory on macOS or Linux. C
 python -m pip install -r requirements.txt
 python run.py
 python verify.py
-python -m streamlit run app.py
+python check_dashboard.py
 ```
 
-Open the local address printed by Streamlit. The original dataset archive is included in the project directory. The top-level submission.csv is the forecast file. The results directory contains the precomputed analysis.
+Then open project/dashboard/index.html in a web browser. It is a static page that works offline with no server; it already contains the data for the submitted build, and run.py or dashboard.py regenerates it. The original dataset archive is included in the project directory. The top-level submission.csv is the forecast file. The results directory contains the precomputed analysis.

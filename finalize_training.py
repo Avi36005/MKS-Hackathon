@@ -84,6 +84,7 @@ def main(wait=False):
     staging=SESSION/'candidate-project'
     staging.mkdir(exist_ok=True)
     for name in set(SOURCE+['verify_training.py','training_report.py']):
+        (staging/name).parent.mkdir(parents=True,exist_ok=True)
         shutil.copy2(ROOT/name,staging/name)
     (staging/'selected_model.json').write_text(json.dumps(settings,indent=2))
     archive=next(ROOT.glob('student_data*.zip'))
@@ -93,13 +94,7 @@ def main(wait=False):
     run_script(staging,'run.py')
     for script in ['verify.py','verify_training.py']:
         run_script(staging,script)
-    ui_python=shutil.which('python3')
-    try:
-        import streamlit
-        ui_python=sys.executable
-    except ImportError:
-        pass
-    run_script(staging,'check_dashboard.py',ui_python)
+    run_script(staging,'check_dashboard.py')
     newbuild=(staging/'outputs').resolve()
     original=(ROOT/(SESSION/'original-build.txt').read_text().strip()).resolve()
     before=pd.read_parquet(original/'holdout.parquet')
@@ -111,8 +106,7 @@ def main(wait=False):
     readme,report=summarize(newbuild,settings,audit)
     (staging/'README.md').write_text(readme)
     (staging/'TRAINING_RESULTS.md').write_text(report)
-    required=['numpy==2.3.3','pandas==2.3.3','pyarrow==19.0.1','scipy==1.16.2',
-              'plotly==6.7.0','streamlit==1.50.0']
+    required=['numpy==2.3.3','pandas==2.3.3','pyarrow==19.0.1','scipy==1.16.2','plotly==6.7.0']
     engines={m['config']['engine'] for m in settings['members']}
     deps={'catboost':'catboost==1.2.10','lightgbm':'lightgbm==4.5.0','neural':'torch==2.15.0'}
     required.extend(deps[e] for e in sorted(engines) if e in deps)

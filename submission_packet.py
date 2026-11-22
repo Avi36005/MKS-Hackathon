@@ -7,15 +7,20 @@ import zipfile
 
 import pandas as pd
 
+from dashboard import SITE, export
+
 ROOT=Path(__file__).resolve().parent
 SOURCE=['README.md','requirements.txt','run.py','forecasting.py','cleaning.py','verify.py',
-        'check_dashboard.py','verify_training.py','app.py','advanced_model.py','structural_features.py',
+        'check_dashboard.py','check_dashboard_ui.js','verify_training.py','dashboard.py','dashboard/index.html','dashboard/app.js',
+        'dashboard/model.js','dashboard/style.css','advanced_model.py','structural_features.py',
         'finalize_training.py','training_report.py','ensemble_forecast.py','econometric_model.py','train_econometric.py','neural_model.py','train_neural.py','select_models.py','train_session.py','submission_packet.py','train_ridge_baseline.py','macro_adjustment.py','macro_features.py','train_macro.py','event_adjustment.py']
 
 
 def package():
     build=(ROOT/'outputs').resolve()
     result=json.loads((build/'manifest.json').read_text())
+    # Ship the dashboard ready to open: its data file is regenerated from this exact build.
+    export(build)
     title='Celeris Demand Forecasting & Planning Control Tower'
     theme='Demand Forecasting & Planning Control Tower'
     wape=result['holdout']['WAPE']
@@ -34,8 +39,10 @@ def package():
         'The pipeline validates every forecast key, non-negative integer quantity, and launch or end-of-life boundary.')
     run = ('Extract the submission ZIP, then open its project directory on macOS or Linux. Create a Python 3.12 '
            'virtual environment and activate it. Install dependencies and run the following commands.\n\n'
-           '```sh\npython -m pip install -r requirements.txt\npython run.py\npython verify.py\npython -m streamlit run app.py\n```\n\n'
-           'Open the local address printed by Streamlit. The original dataset archive is included in the project directory. '
+           '```sh\npython -m pip install -r requirements.txt\npython run.py\npython verify.py\npython check_dashboard.py\n```\n\n'
+           'Then open project/dashboard/index.html in a web browser. It is a static page that works offline with no server; '
+           'it already contains the data for the submitted build, and run.py or dashboard.py regenerates it. '
+           'The original dataset archive is included in the project directory. '
            'The top-level submission.csv is the forecast file. The results directory contains the precomputed analysis.')
     form=(f'# HackerEarth submission\n\n## Title\n\n{title}\n\n## Description\n\n{description}'
           f'\n\n## Theme\n\n{theme}\n\n## Demo link\n\nLocal-only dashboard. No public URL.'
@@ -49,6 +56,8 @@ def package():
             bundle.write(ROOT/'README.md','README.md')
             for file in files:
                 bundle.write(ROOT/file,'project/'+file)
+            for generated in ['data.js','plotly.min.js']:
+                bundle.write(SITE/generated,'project/dashboard/'+generated)
             bundle.write(archive,'project/'+archive.name)
             for artifact in sorted(build.iterdir()):
                 if artifact.is_file() and artifact.name!='submission.csv':

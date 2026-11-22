@@ -18,15 +18,15 @@ Keep the original organizer archive named `student_data*.zip` next to `run.py`. 
 python run.py
 ```
 
-Validate the published build and launch the local dashboard.
+Validate the published build and its dashboard, then open the dashboard.
 
 ```sh
 python verify.py
 python check_dashboard.py
-python -m streamlit run app.py
+open dashboard/index.html        # or double-click it; Linux: xdg-open, Windows: start
 ```
 
-A successful run updates the `outputs` link atomically. Each build has its own directory under `runs`. The dashboard resolves that link once per page execution. The source ZIP stays untouched. All model fitting and dashboard queries run locally.
+A successful run updates the `outputs` link atomically and refreshes the dashboard data. Each build has its own directory under `runs`. The source ZIP stays untouched. All model fitting runs locally, and the dashboard is a static page that works offline with no server. To refresh only the dashboard after a build, run `python dashboard.py`.
 
 ## Files for the reviewer
 
@@ -71,14 +71,20 @@ The final method is **Direct ensemble**. The final forecast uses all available h
 
 ## Planner findings
 
-- **Review North American retooling with the account owner.** The P50 plan assigns 1,080 units to Orion Driveline in North America across July and August 2027. Event EV-062 identifies a planned shutdown but supplies no reduction percentage. The lifecycle view lets a planner enter one and see the units exposed.
+- **Review North American retooling with the account owner.** The P50 plan assigns 1,080 units to Orion Driveline in North America across July and August 2027. Event EV-062 identifies a planned shutdown but supplies no reduction percentage, so the plan applies the drop seen in a completed analog disruption. The lifecycle & events view lists the units in the event's scope for review.
 - **Separate lost orders from deferred deliveries.** The historical ledger records 81,827 lost units. Semiconductor allocation accounts for 55,137 of them. A planner using shipments alone would miss that demand and could count subsequent backorder shipments as new orders.
 - **Prioritize regional forecast review.** Middle East & Africa has the largest held-out regional WAPE at 35.60%, compared with 29.03% overall. The forecast view supports drilling into individual horizons, customers and SKUs before committing inventory.
 - **Review capacity for Brake & Safety Systems.** Its 502,272 units make it the largest family in the plan. The exceptions view ranks individual SKU-region months by P90 minus P50 for capacity discussions. Order quantities would also require inventory position, lead time and service-level inputs.
 
 ## Dashboard and safeguards
 
-The app has two parts that share five filters (family, SKU, region, channel and customer). Training-data views use the cleaned history and prediction views use the plan; each view is labelled with its part. The five required views cover the executive overview, data health, demand explorer with a family → SKU → region → customer drill-down, anomaly monitor, and forecast accuracy. Six optional views cover the macro lead/lag heatmap and EV mix, stockouts and lost sales, an indicator what-if (for example PMI −3), a procurement plan from P90 forecasts, lifecycle and event scenarios, and planner exceptions. Downloads are available for the anomaly register, forecasts, procurement plan and exceptions. Charts and tables read the published pipeline artifacts. Five shared filters connect history and forecast. File-level audits and macro correlations identify their aggregation level.
+The dashboard is one static HTML page (`dashboard/index.html`) in a black-and-white theme. `dashboard.py` exports the published pipeline outputs into `dashboard/data.js`; every number on the page is computed from that file in the browser, and none is typed in by hand. The page has two parts that share five filters (family, SKU, region, channel and customer), and the filters are kept in the page address, so a filtered view can be bookmarked. The training-data part uses the cleaned 2019-01 → 2026-10 history, with stockout months restored to requested units; the prediction part uses the 2026-11 → 2028-05 plan with P10/P50/P90 ranges. Wherever both appear, history and forecast share one timeline, with the forecast window shaded and the forecast line dashed.
+
+The five required views are the executive overview (units and revenue trend into the forecast, mix by family, region and channel, the headline 19-month plan and findings computed for the current selection), data health (issues by file and type, rows affected, before and after cleaning), the demand explorer (a clickable family → SKU → region → customer drill-down with seasonality, zero months, ordering patterns and lifecycle), the anomaly monitor (flags on the time series with type, reason and action) and forecast & accuracy (forecast against history and backtest WAPE and bias by family, region, channel and horizon). Seven optional views cover macro lead/lag correlations with the powertrain mix, stockouts and lost sales, a macro what-if (for example PMI −3), a P90 procurement plan, lifecycle and calendar events, planner exceptions and CSV downloads. Every chart also has a table view.
+
+For one SKU–region the forecast band is the model's own P10–P90. Row-level quantiles do not add up, so for aggregates the band scales the P50 by the 10th and 90th percentiles of monthly actual ÷ forecast in the backtest for the same selection.
+
+`check_dashboard.py` regenerates the dashboard data and checks the export against the pipeline files and manifest. It runs the page's own calculations in Node and compares them with pandas for several filter selections, including the published WAPE, bias, coverage and method scores. It opens every view in headless Chrome, including filtered and no-history selections, and uses `check_dashboard_ui.js` to click through filters, drill-down, toggles, sliders and CSV downloads. Any browser console error fails the check. The browser checks are skipped with a message when Node.js or Chrome is not installed.
 
 Run-time checks reject ambiguous tied ERP revisions, duplicate reference keys, unbalanced stockout accounting, malformed horizons, nonfinite predictions, invalid lifecycle outputs, inconsistent quantiles, and submission-key drift. Independent tests reread the original organizer files, verify ledger and carryover accounting, check a known price-unit regression, and recompute the reported validation metrics. Dashboard tests exercise each view, shared filters, a single-series forecast, and a planned launch with no history.
 
