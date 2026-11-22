@@ -1,0 +1,152 @@
+{
+  "members": [
+    {
+      "trial": "macro2/266",
+      "config": {
+        "engine": "lightgbm",
+        "loss": "regression",
+        "iterations": 350,
+        "depth": 5,
+        "leaves": 63,
+        "min_leaf": 120,
+        "rate": 0.025,
+        "reg": 8,
+        "colsample": 0.85,
+        "volume_weight": 0.55,
+        "half_life": 36,
+        "rows_per_origin": 15000,
+        "stride": 2,
+        "seed": 92266,
+        "structural": true,
+        "anchor": 0,
+        "threads": 3,
+        "future_macro": true
+      },
+      "weight": 0.3456
+    },
+    {
+      "trial": "macro0/18",
+      "config": {
+        "engine": "lightgbm",
+        "loss": "regression",
+        "iterations": 850,
+        "depth": 5,
+        "leaves": 47,
+        "min_leaf": 60,
+        "rate": 0.025,
+        "reg": 8,
+        "colsample": 0.7,
+        "volume_weight": 0.3,
+        "half_life": 36,
+        "rows_per_origin": 15000,
+        "stride": 2,
+        "seed": 90018,
+        "structural": true,
+        "anchor": 0,
+        "threads": 3,
+        "future_macro": true
+      },
+      "weight": 0.23040000000000005
+    },
+    {
+      "trial": "macro1/175",
+      "config": {
+        "engine": "lightgbm",
+        "loss": "huber",
+        "iterations": 1100,
+        "depth": 5,
+        "leaves": 47,
+        "min_leaf": 240,
+        "rate": 0.025,
+        "reg": 20,
+        "colsample": 0.85,
+        "volume_weight": 1.0,
+        "half_life": 18,
+        "rows_per_origin": 9000,
+        "stride": 2,
+        "seed": 91175,
+        "structural": true,
+        "peers": false,
+        "anchor": 2,
+        "future_macro": true,
+        "threads": 3
+      },
+      "weight": 0.14400000000000004
+    },
+    {
+      "trial": "macro1/230",
+      "config": {
+        "engine": "lightgbm",
+        "loss": "regression",
+        "iterations": 600,
+        "depth": 6,
+        "leaves": 47,
+        "min_leaf": 60,
+        "rate": 0.025,
+        "reg": 20,
+        "colsample": 0.7,
+        "volume_weight": 0.3,
+        "half_life": 150,
+        "rows_per_origin": 15000,
+        "stride": 2,
+        "seed": 91230,
+        "structural": true,
+        "anchor": 0,
+        "threads": 3,
+        "future_macro": true
+      },
+      "weight": 0.18000000000000002
+    },
+    {
+      "trial": "macro2/185",
+      "config": {
+        "engine": "lightgbm",
+        "loss": "regression",
+        "iterations": 850,
+        "depth": 6,
+        "leaves": 63,
+        "min_leaf": 60,
+        "rate": 0.025,
+        "reg": 8,
+        "colsample": 0.85,
+        "volume_weight": 0.55,
+        "half_life": 36,
+        "rows_per_origin": 15000,
+        "stride": 2,
+        "seed": 92185,
+        "structural": true,
+        "anchor": 0,
+        "threads": 3,
+        "future_macro": true
+      },
+      "weight": 0.1
+    }
+  ],
+  "multiplier": 0.98,
+  "development_origins": [
+    45,
+    56
+  ],
+  "development_scores": [
+    {
+      "WAPE": 0.3118454139403354,
+      "bias": -0.06109210174512541
+    },
+    {
+      "WAPE": 0.2873616432344214,
+      "bias": -0.05973745195834552
+    }
+  ],
+  "macro_adjustment": {
+    "indicator": "New_Vehicle_Orders_Index",
+    "window": 36,
+    "strength": 0.25,
+    "reference": 3,
+    "min_corr": 0.3
+  },
+  "macro_adjustment_development_wape": {
+    "before": 0.2996035285873784,
+    "after": 0.29909156947991644
+  },
+  "completed_trials": 1147
+}
