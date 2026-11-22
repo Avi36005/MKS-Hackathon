@@ -64,8 +64,12 @@ def summarize(build, settings, audit):
             'recency weights, capacity and regularization. Neural trials learned both order probability and positive order size; they were scored but kept out of the deployable blend because torch and LightGBM load conflicting OpenMP runtimes in one process. '
             'The partially pooled regression trials compared lagged macro proxies with calendar-only fits. '
             'Macro proxies received observations through each forecast origin.','',
-            'Ensemble selection minimized mean development WAPE with a small penalty for absolute bias above 2%. '
-            'At most five models were combined, with weights added in 10% steps. A portfolio multiplier from 0.98 through 1.04 was then chosen to minimize mean development WAPE. '
+            *([('Ensemble selection used a scenario-robust objective: development WAPE averaged over realised demand at 90%, 100% and 110% of the observed path, '
+                'plus half the worse of the two development windows, with a small penalty for absolute bias above 2%. '
+                'At most five models were combined, with weights added in 10% steps. A portfolio multiplier from 0.90 through 1.04 and the macro adjustment were chosen with the same objective. ')]
+              if settings.get('selection_objective') else
+              [('Ensemble selection minimized mean development WAPE with a small penalty for absolute bias above 2%. '
+                'At most five models were combined, with weights added in 10% steps. A portfolio multiplier from 0.98 through 1.04 was then chosen to minimize mean development WAPE. ')]),
             'The later evaluation was reserved for a single comparison against the original method. '
             'All competition plans and training data remained local.','',
             '| Selected trial | Model | Weight |','|---|---|---:|']
@@ -86,6 +90,20 @@ def summarize(build, settings, audit):
                 f"It was chosen from a fixed grid on the development windows, where it moved mean WAPE from {d['before']:.2%} to {d['after']:.2%}. "
                 'It was designed after reviewing the holdout error profile, which showed over-forecasting during the 2025 PMI and order downturn, '
                 'so the holdout is not fully blind for this one component.']
+    from event_adjustment import analog_ratio, disruptions
+    events=pd.read_csv(build/'events_calendar.csv',keep_default_na=False)
+    ratio=analog_ratio(pd.read_parquet(build/'history.parquet'),events,'2026-10')
+    applied=[]
+    for customer,region,months,event_id in disruptions(events):
+        rows=final.Customer_Name.eq(customer)&final.Region.eq(region)&final.Date.isin(months)
+        if ratio is not None and months[0]>'2026-10' and rows.any():
+            applied.append({'event':event_id,'customer':customer,'region':region,'months':months,'ratio':ratio,'rows':int(rows.sum())})
+    if applied:
+        a=applied[0]
+        lines+=['',f"Customer disruption events in the forecast window are applied from events_calendar.csv. {a['event']} ({a['customer']}, {a['region']}, "
+                f"{a['months'][0]} to {a['months'][-1]}) caps those {a['rows']} rows at {a['ratio']:.0%} of each series' pre-event forecast level. "
+                'The ratio comes from completed disruptions before the forecast origin (the Nexon Motor Group strike in Europe, October–November 2023). '
+                'No such event falls in either historical evaluation window, so this component is not backtested.']
     lines+=['',f"Multiplier {settings['multiplier']:.2f}. Final method **{manifest['selected_model']}**. "
             f"Interval coverage was {manifest['coverage_80']:.2%}. "
             'The nominal P10–P90 interval covers 80% of outcomes under calibration.','',

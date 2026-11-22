@@ -22,6 +22,9 @@ def evaluate_candidate(history, test, master, events, macro, folds, final, setti
         j=panel.series.get_indexer(pd.MultiIndex.from_frame(frame[['SKU_ID','Region']]))
         require((j>=0).all(),'Unknown evaluation series')
         frame['Direct ensemble']=np.rint(y[h,j]*settings['multiplier']).astype(int)
+        from event_adjustment import apply as apply_events
+        origin=str(pd.Period('2019-01',freq='M')+cutoff-1)
+        settings.setdefault('event_adjustments',{})[origin]=apply_events(frame,'Direct ensemble',history,events,origin)
         require(frame.loc[frame.Inactive,'Direct ensemble'].eq(0).all(),'Ensemble lifecycle check failed')
     # Calibrate interval widths on the 19-month window ending before the holdout starts.
     dev, hold=folds

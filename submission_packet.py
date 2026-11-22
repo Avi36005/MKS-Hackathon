@@ -10,7 +10,7 @@ import pandas as pd
 ROOT=Path(__file__).resolve().parent
 SOURCE=['README.md','requirements.txt','run.py','forecasting.py','cleaning.py','verify.py',
         'check_dashboard.py','verify_training.py','app.py','advanced_model.py','structural_features.py',
-        'finalize_training.py','training_report.py','ensemble_forecast.py','econometric_model.py','train_econometric.py','neural_model.py','train_neural.py','select_models.py','train_session.py','submission_packet.py','train_ridge_baseline.py','macro_adjustment.py','macro_features.py','train_macro.py']
+        'finalize_training.py','training_report.py','ensemble_forecast.py','econometric_model.py','train_econometric.py','neural_model.py','train_neural.py','select_models.py','train_session.py','submission_packet.py','train_ridge_baseline.py','macro_adjustment.py','macro_features.py','train_macro.py','event_adjustment.py']
 
 
 def package():
