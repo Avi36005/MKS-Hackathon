@@ -62,13 +62,12 @@ def factors(panel, cutoff, macro, config):
     return out
 
 
-def choose(panel, macro, forecasts, cutoffs, scenarios=(1.,)):
-    """Pick the configuration with the lowest development WAPE, averaged over demand scenarios."""
+def choose(panel, macro, forecasts, cutoffs):
+    """Pick the configuration with the lowest mean WAPE on the development windows."""
     def wape(prediction, cutoff):
         y = panel.y[cutoff:cutoff+H]
         m = np.isfinite(y)
-        p = np.rint(prediction[m])
-        return float(np.mean([np.abs(p-g*y[m]).sum()/(g*y[m]).sum() for g in scenarios]))
+        return float(np.abs(np.rint(prediction[m])-y[m]).sum()/y[m].sum())
     baseline = float(np.mean([wape(p, c) for p, c in zip(forecasts, cutoffs)]))
     best = (baseline, None)
     for values in itertools.product(*GRID.values()):
