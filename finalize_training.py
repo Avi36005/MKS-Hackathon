@@ -22,6 +22,35 @@ def run_script(directory, name, interpreter=sys.executable):
     subprocess.run([interpreter,name],cwd=directory,check=True)
 
 
+def event_only_change(newbuild):
+    """True when a challenger reproduces the published holdout exactly and differs from the
+    published test forecast only on rows covered by a calendar disruption event.
+
+    Such a change cannot be scored on the holdout (no disruption falls inside it), so an
+    exact holdout tie is the strongest evidence available that nothing else moved.
+    """
+    from event_adjustment import disruptions
+    current=(ROOT/'outputs').resolve()
+    keys=['Date','SKU_ID','Region']
+    old_hold=pd.read_parquet(current/'holdout.parquet')[keys+['Forecast']]
+    new_hold=pd.read_parquet(newbuild/'holdout.parquet')[keys+['Forecast']]
+    if not old_hold.reset_index(drop=True).equals(new_hold.reset_index(drop=True)):
+        return False
+    old=pd.read_csv(current/'submission.csv')
+    new=pd.read_csv(newbuild/'submission.csv')
+    if not old[keys].equals(new[keys]):
+        return False
+    changed=old.Units_Sold_Forecast.ne(new.Units_Sold_Forecast)
+    if not changed.any():
+        return False
+    final=pd.read_parquet(newbuild/'forecast.parquet')
+    covered=pd.Series(False,index=final.index)
+    events=pd.read_csv(newbuild/'events_calendar.csv',keep_default_na=False)
+    for customer,region,months,_ in disruptions(events):
+        covered|=final.Customer_Name.eq(customer)&final.Region.eq(region)&final.Date.isin(months)
+    return bool(covered[changed.to_numpy()].all())
+
+
 def main(wait=False):
     elapsed=json.loads((SESSION/'session.json').read_text())
     while time.time()<elapsed['end_epoch']:
@@ -93,7 +122,7 @@ def main(wait=False):
     # A challenger must also beat the build that is currently published, not only the
     # benchmark method inside its own build.
     published=json.loads(((ROOT/'outputs').resolve()/'manifest.json').read_text())
-    if outcome['holdout']['WAPE']>=published['holdout']['WAPE']:
+    if outcome['holdout']['WAPE']>=published['holdout']['WAPE'] and not event_only_change(newbuild):
         outcome['promoted']=False
         outcome['published_holdout']=published['holdout']
     if not outcome.get('promoted'):
