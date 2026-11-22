@@ -1,6 +1,6 @@
 # Celeris demand planning control tower
 
-The forecast covers 58,219 combinations of delivery month, SKU and region from November 2026 through May 2028. The submitted point plan totals **2,633,673 units**. Each row predicts unconstrained customer demand under the competition’s supply assumption.
+The forecast covers 58,219 combinations of delivery month, SKU and region from November 2026 through May 2028. The submitted point plan totals **2,629,328 units**. Each row predicts unconstrained customer demand under the competition’s supply assumption.
 
 ## Run locally
 
@@ -71,10 +71,10 @@ The final method is **Direct ensemble**. The final forecast uses all available h
 
 ## Planner findings
 
-- **Review North American retooling with the account owner.** The P50 plan assigns 5,425 units to Orion Driveline in North America across July and August 2027. Event EV-062 identifies a planned shutdown but supplies no reduction percentage. The lifecycle view lets a planner enter one and see the units exposed.
+- **Review North American retooling with the account owner.** The P50 plan assigns 1,080 units to Orion Driveline in North America across July and August 2027. Event EV-062 identifies a planned shutdown but supplies no reduction percentage. The lifecycle view lets a planner enter one and see the units exposed.
 - **Separate lost orders from deferred deliveries.** The historical ledger records 81,827 lost units. Semiconductor allocation accounts for 55,137 of them. A planner using shipments alone would miss that demand and could count subsequent backorder shipments as new orders.
 - **Prioritize regional forecast review.** Middle East & Africa has the largest held-out regional WAPE at 35.60%, compared with 29.03% overall. The forecast view supports drilling into individual horizons, customers and SKUs before committing inventory.
-- **Review capacity for Brake & Safety Systems.** Its 503,219 units make it the largest family in the plan. The exceptions view ranks individual SKU-region months by P90 minus P50 for capacity discussions. Order quantities would also require inventory position, lead time and service-level inputs.
+- **Review capacity for Brake & Safety Systems.** Its 502,272 units make it the largest family in the plan. The exceptions view ranks individual SKU-region months by P90 minus P50 for capacity discussions. Order quantities would also require inventory position, lead time and service-level inputs.
 
 ## Dashboard and safeguards
 

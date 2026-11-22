@@ -16,7 +16,8 @@ The session started at 2026-11-21T13:27:57.068756+00:00. The last recorded trial
 
 The search varied order-cycle and seasonal features, growth shrinkage, model loss, training density, recency weights, capacity and regularization. Neural trials learned both order probability and positive order size; they were scored but kept out of the deployable blend because torch and LightGBM load conflicting OpenMP runtimes in one process. The partially pooled regression trials compared lagged macro proxies with calendar-only fits. Macro proxies received observations through each forecast origin.
 
-Ensemble selection minimized mean development WAPE with a small penalty for absolute bias above 2%. At most five models were combined, with weights added in 10% steps. A portfolio multiplier from 0.98 through 1.04 was then chosen to minimize mean development WAPE. The later evaluation was reserved for a single comparison against the original method. All competition plans and training data remained local.
+Ensemble selection minimized mean development WAPE with a small penalty for absolute bias above 2%. At most five models were combined, with weights added in 10% steps. A portfolio multiplier from 0.98 through 1.04 was then chosen to minimize mean development WAPE. 
+The later evaluation was reserved for a single comparison against the original method. All competition plans and training data remained local.
 
 | Selected trial | Model | Weight |
 |---|---|---:|
@@ -29,6 +30,8 @@ Ensemble selection minimized mean development WAPE with a small penalty for abso
 Members carrying 100% of the weight also see the organizer-supplied macro path for each target month (PMI, new-vehicle orders, auto production growth, vehicle inventory days and industrial utilization at the target month and two and four months earlier, relative to the three months before the origin, plus 12-month momentum). Demand after the origin is never used. These trials came from a separate search scored on the same development windows. That feature family was added after reviewing the holdout error profile, so the holdout is not fully blind for it.
 
 A macro adjustment uses the organizer-supplied New_Vehicle_Orders_Index path for each forecast window. Per-family sensitivities come from detrended log demand over the 36 months before each origin, at the 0–6 month lag with the strongest correlation, applied at 25% strength where absolute correlation is at least 0.3. It was chosen from a fixed grid on the development windows, where it moved mean WAPE from 29.96% to 29.91%. It was designed after reviewing the holdout error profile, which showed over-forecasting during the 2025 PMI and order downturn, so the holdout is not fully blind for this one component.
+
+Customer disruption events in the forecast window are applied from events_calendar.csv. EV-062 (Orion Driveline, North America, 2027-07 to 2027-08) caps those 124 rows at 22% of each series' pre-event forecast level. The ratio comes from completed disruptions before the forecast origin (the Nexon Motor Group strike in Europe, October–November 2023). No such event falls in either historical evaluation window, so this component is not backtested.
 
 Multiplier 0.98. Final method **Direct ensemble**. Interval coverage was 82.49%. The nominal P10–P90 interval covers 80% of outcomes under calibration.
 
