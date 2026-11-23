@@ -20,6 +20,9 @@ def fixed_origin_12m(build, settings):
     if settings.get('macro_adjustment'):
         from macro_adjustment import factors
         pred=pred*factors(panel,cutoff,pd.read_csv(build/'macro.csv').set_index('Date'),settings['macro_adjustment'])
+    if settings.get('order_filter'):
+        from order_filter import apply as filter_orders
+        pred,_=filter_orders(panel,cutoff,pred,settings['order_filter'])
     pred=np.rint(pred[:12]*settings['multiplier'])
     actual=panel.y[cutoff:cutoff+12]
     error=pred-actual
@@ -47,6 +50,25 @@ def summarize(build, settings, audit):
     trials=pd.DataFrame(all_rows)
     trials.to_csv(build/'training_trials.csv',index=False)
     winners=trials.sort_values('mean_development_wape').groupby('engine',sort=False).head(1)
+    counts=trials.configuration.str.contains('"loss": "(?:tweedie|poisson)"')
+    count_note=(f' A later LightGBM search on the same windows tried the count-data objectives tweedie and poisson '
+                f'({int(counts.sum())} trials; best mean development WAPE {trials.loc[counts,"mean_development_wape"].min():.2%}).'
+                +('' if any(m['config']['loss'] in ('tweedie','poisson') for m in settings['members'])
+                  else ' None entered the blend; their development forecasts ran lower, and the selection objective penalizes absolute bias above 2%.')
+                if counts.any() else '')
+    extra=trials.run.isin(['macro5','macro6'])
+    if extra.any():
+        used=[m['trial'] for m in settings['members'] if m['trial'].split('/')[0] in ('macro5','macro6')]
+        count_note+=(f' A further LightGBM search (train_extra.py) tried linear trees, row bagging, extremely randomized splits, '
+                     f'path smoothing, training rows from every origin and a slower learning rate ({int(extra.sum())} trials; '
+                     f'best mean development WAPE {trials.loc[extra,"mean_development_wape"].min():.2%}). '
+                     +(f'{len(used)} of these entered the blend.' if used else 'None entered the blend.'))
+    check=settings.get('reselection_check')
+    if check:
+        count_note+=(f" Rerunning the selection over all {check['completed_trials']} trials changed the blend, but after the macro adjustment "
+                     f"and order filter its mean development WAPE was {check['development_wape_after_filter']:.2%}, against "
+                     f"{check['published_development_wape_after_filter']:.2%} for the published selection, which was therefore kept. "
+                     'The holdout was not scored for the rejected blend.')
     lines=['# Local training results','',f'Original forecast WAPE was {old_wape:.2%}. The current point forecast '
            f'scored **{report["WAPE"]:.2%} WAPE** and **{report["Bias"]:+.2%} signed bias** '
            f'on the same {len(hold):,} observed rows from April 2025 through October 2026. '
@@ -63,7 +85,7 @@ def summarize(build, settings, audit):
             'The search varied order-cycle and seasonal features, growth shrinkage, model loss, training density, '
             'recency weights, capacity and regularization. Neural trials learned both order probability and positive order size; they were scored but kept out of the deployable blend because torch and LightGBM load conflicting OpenMP runtimes in one process. '
             'The partially pooled regression trials compared lagged macro proxies with calendar-only fits. '
-            'Macro proxies received observations through each forecast origin.','',
+            'Macro proxies received observations through each forecast origin.'+count_note,'',
             *([('Ensemble selection used a scenario-robust objective: development WAPE averaged over realised demand at 90%, 100% and 110% of the observed path, '
                 'plus half the worse of the two development windows, with a small penalty for absolute bias above 2%. '
                 'At most five models were combined, with weights added in 10% steps. A portfolio multiplier from 0.90 through 1.04 and the macro adjustment were chosen with the same objective. ')]
@@ -90,6 +112,17 @@ def summarize(build, settings, audit):
                 f"It was chosen from a fixed grid on the development windows, where it moved mean WAPE from {d['before']:.2%} to {d['after']:.2%}. "
                 'It was designed after reviewing the holdout error profile, which showed over-forecasting during the 2025 PMI and order downturn, '
                 'so the holdout is not fully blind for this one component.']
+    if settings.get('order_filter'):
+        o=settings['order_filter']; d=o['development_wape']
+        lines+=['',f"An order-probability filter sets a forecast row to zero when a LightGBM classifier gives it less than a "
+                f"{o['threshold']:.0%} chance of any order. WAPE is minimized by the median outcome, and a month that is more likely "
+                'than not to pass without an order has a median of zero, while the regression members still predict a small mean. '
+                'The classifier uses the same history prefix, training rows and features as the first ensemble member. '
+                f"On the development windows it moved mean WAPE from {d['before']:.2%} to {d['after']:.2%} "
+                f"({d['folds_before'][0]:.2%} to {d['folds_after'][0]:.2%} and {d['folds_before'][1]:.2%} to {d['folds_after'][1]:.2%}). "
+                f"Thresholds from {min(map(float,o['threshold_scan'])):.0%} to {max(map(float,o['threshold_scan'])):.0%} gave mean development WAPE "
+                f"between {min(o['threshold_scan'].values()):.2%} and {max(o['threshold_scan'].values()):.2%}; the threshold stays at the median rule's 50%. "
+                'It was added after the holdout had already been scored for earlier versions.']
     from event_adjustment import analog_ratio, disruptions
     events=pd.read_csv(build/'events_calendar.csv',keep_default_na=False)
     ratio=analog_ratio(pd.read_parquet(build/'history.parquet'),events,'2026-10')
@@ -128,6 +161,13 @@ def summarize(build, settings, audit):
                 '','| Holdout method | WAPE | Signed bias |','|---|---:|---:|']
     for r in scores.itertuples():
         evaluation.append(f'| {r.Model} | {r.WAPE:.2%} | {r.Bias:+.2%} |')
+    if settings.get('order_filter'):
+        o=settings['order_filter']
+        evaluation+=['',f"The direct ensemble blends {len(settings['members'])} "
+                     f"{'LightGBM ' if all(m['config']['engine']=='lightgbm' for m in settings['members']) else ''}models. A LightGBM order-probability classifier then sets a row to zero "
+                     f"when it gives less than a {o['threshold']:.0%} chance of any order, because WAPE rewards the median outcome and such a "
+                     f"month's median is zero. On the development windows this moved mean WAPE from {o['development_wape']['before']:.2%} "
+                     f"to {o['development_wape']['after']:.2%}."]
     evaluation+=['',f"The final method is **{manifest['selected_model']}**. The final forecast uses all available history through "
                  f"October 2026. The empirical P10–P90 range covered {manifest['coverage_80']:.2%} of held-out observations. "
                  'WAPE sums absolute row errors and divides by total observed demand. Signed bias sums forecast minus observed '

@@ -18,6 +18,9 @@ def evaluate_candidate(history, test, master, events, macro, folds, final, setti
         if settings.get('macro_adjustment'):
             from macro_adjustment import factors
             y=y*factors(panel,cutoff,macro,settings['macro_adjustment'])
+        if settings.get('order_filter'):
+            from order_filter import apply as filter_orders
+            y,_=filter_orders(panel,cutoff,y,settings['order_filter'])
         h=frame.Horizon.to_numpy()-1
         j=panel.series.get_indexer(pd.MultiIndex.from_frame(frame[['SKU_ID','Region']]))
         require((j>=0).all(),'Unknown evaluation series')

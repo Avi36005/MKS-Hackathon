@@ -68,6 +68,27 @@ class TemporalChecks(unittest.TestCase):
             p.y[cutoff:]=save
         self.assertTrue(np.isfinite(before).all() and (before>0).all())
 
+    def test_order_filter_ignores_future_demand(self):
+        from order_filter import apply
+        p=self.panel
+        cutoff=45
+        settings={'threshold':.5,'rate':.1,'leaves':15,'min_leaf':50,'reg':2,'colsample':1.,'seed':3,'iterations':20,
+                  'features':{'structural':True,'seed':8,'stride':6,'rows_per_origin':300,
+                              'half_life':36,'volume_weight':.5,'anchor':1,'threads':2}}
+        base=np.ones((19,len(p.series)))
+        before,prob=apply(p,cutoff,base,settings)
+        save=p.y[cutoff:].copy()
+        try:
+            p.y[cutoff:]=98765
+            p.features.cache_clear()
+            after,_=apply(p,cutoff,base,settings)
+            np.testing.assert_array_equal(before,after)
+        finally:
+            p.y[cutoff:]=save
+            p.features.cache_clear()
+        self.assertTrue(((prob>=0)&(prob<=1)).all())
+        np.testing.assert_array_equal(before,np.where(prob<.5,0,base))
+
     def test_planned_successors_have_finite_feature_scales(self):
         p=self.panel
         missing=~np.isfinite(p.y).any(axis=0)

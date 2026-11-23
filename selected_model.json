@@ -148,5 +148,68 @@
     "before": 0.2996035285873784,
     "after": 0.29909156947991644
   },
-  "completed_trials": 1147
+  "completed_trials": 1214,
+  "order_filter": {
+    "threshold": 0.5,
+    "rate": 0.05,
+    "leaves": 63,
+    "min_leaf": 120,
+    "reg": 8,
+    "colsample": 0.85,
+    "seed": 7,
+    "iterations": 500,
+    "features": {
+      "engine": "lightgbm",
+      "loss": "regression",
+      "iterations": 350,
+      "depth": 5,
+      "leaves": 63,
+      "min_leaf": 120,
+      "rate": 0.025,
+      "reg": 8,
+      "colsample": 0.85,
+      "volume_weight": 0.55,
+      "half_life": 36,
+      "rows_per_origin": 15000,
+      "stride": 2,
+      "seed": 92266,
+      "structural": true,
+      "anchor": 0,
+      "threads": 3,
+      "future_macro": true
+    },
+    "development_wape": {
+      "before": 0.29909156947991644,
+      "after": 0.2963253345006748,
+      "folds_before": [
+        0.3117109085510981,
+        0.2864722304087347
+      ],
+      "folds_after": [
+        0.30970070910585085,
+        0.2829499598954987
+      ]
+    },
+    "threshold_scan": {
+      "0.10": 0.29635882287371906,
+      "0.20": 0.2962773765940563,
+      "0.30": 0.2963171190320688,
+      "0.40": 0.296320118472961,
+      "0.50": 0.2963253345006748,
+      "0.55": 0.29634733363072796
+    }
+  },
+  "reselection_check": {
+    "completed_trials": 1279,
+    "members": [
+      "macro6/31",
+      "macro2/266",
+      "macro1/175",
+      "macro2/185",
+      "macro2/147"
+    ],
+    "development_wape_after_filter": 0.29656592711481244,
+    "published_development_wape_after_filter": 0.2963253345006748,
+    "kept_published": true
+  }
 }

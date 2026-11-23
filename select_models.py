@@ -13,9 +13,11 @@ from train_session import load_test, DEV, ROOT, SESSION
 def select(session=SESSION):
     data = (ROOT / (session / 'original-build.txt').read_text().strip()).resolve()
     master = pd.read_csv(data/'master.csv', keep_default_na=False).set_index('SKU_ID')
+    # Macro indicators are attached so that development feature caches can be rebuilt if missing.
     panel = DemandPanel(pd.read_parquet(data/'history.parquet'),
                         load_test(), master,
-                        pd.read_csv(data/'events_calendar.csv', keep_default_na=False))
+                        pd.read_csv(data/'events_calendar.csv', keep_default_na=False),
+                        pd.read_csv(data/'macro.csv').set_index('Date'))
     actuals = [panel.y[c:c+19] for c in DEV]
     mask = [np.isfinite(y) for y in actuals]
     true = [y[m].astype('float64') for y, m in zip(actuals, mask)]
@@ -109,7 +111,44 @@ def select(session=SESSION):
             'macro_adjustment':adjustment,
             'macro_adjustment_development_wape':{'before':before,'after':after},
             'completed_trials':len(pool)}
+    if adjustment:
+        from macro_adjustment import factors
+        ensemble=[p*factors(panel,c,macro,adjustment) for p,c in zip(ensemble,DEV)]
+    order=order_filter_settings(panel,chosen[0]['config'],ensemble)
+    if order:
+        result['order_filter']=order
     return result
+
+
+def order_filter_settings(panel, lead, ensemble):
+    """Score the order-probability filter (order_filter.py) on the development windows.
+
+    The threshold is fixed at the median rule's 50%; nearby thresholds are recorded for the report.
+    The filter is kept only if it lowers WAPE in both windows.
+    """
+    from order_filter import probability
+    from train_macro import SOURCES, build_cache, variant
+    settings={'threshold':.5,'rate':.05,'leaves':63,'min_leaf':120,'reg':8,'colsample':.85,
+              'seed':7,'iterations':500,'features':lead}
+    cache=build_cache(panel,variant(lead)) if lead.get('future_macro') else SOURCES[variant(lead)]
+    probabilities=[probability(panel,c,settings,cache) for c in DEV]
+    def folds(prediction):
+        result=[]
+        for p,c in zip(prediction,DEV):
+            y=panel.y[c:c+19]
+            m=np.isfinite(y)
+            result.append(float(np.abs(np.rint(p[m])-y[m]).sum()/y[m].sum()))
+        return result
+    def filtered(threshold):
+        return [np.where(p<threshold,0,e) for p,e in zip(probabilities,ensemble)]
+    before=folds(ensemble)
+    after=folds(filtered(settings['threshold']))
+    if not all(a<b for a,b in zip(after,before)):
+        return None
+    settings['development_wape']={'before':float(np.mean(before)),'after':float(np.mean(after)),
+                                  'folds_before':before,'folds_after':after}
+    settings['threshold_scan']={f'{t:.2f}':float(np.mean(folds(filtered(t)))) for t in [.1,.2,.3,.4,.5,.55]}
+    return settings
 
 
 if __name__=='__main__':

@@ -1,6 +1,6 @@
 # Celeris demand planning control tower
 
-The forecast covers 58,219 combinations of delivery month, SKU and region from November 2026 through May 2028. The submitted point plan totals **2,629,328 units**. Each row predicts unconstrained customer demand under the competition’s supply assumption.
+The forecast covers 58,219 combinations of delivery month, SKU and region from November 2026 through May 2028. The submitted point plan totals **2,623,489 units**. Each row predicts unconstrained customer demand under the competition’s supply assumption.
 
 ## Run locally
 
@@ -64,17 +64,19 @@ The model search uses two earlier 19-month development windows. The fixed evalua
 | Seasonal naive | 37.33% | +4.52% |
 | Cadence model | 34.26% | +1.86% |
 | Pooled ridge | 31.06% | +4.58% |
-| Direct ensemble | 29.03% | +3.35% |
-| P50 | 29.03% | +3.35% |
+| Direct ensemble | 28.72% | +3.04% |
+| P50 | 28.72% | +3.04% |
 
-The final method is **Direct ensemble**. The final forecast uses all available history through October 2026. The empirical P10–P90 range covered 82.49% of held-out observations. WAPE sums absolute row errors and divides by total observed demand. Signed bias sums forecast minus observed demand over the same denominator. Positive bias indicates overforecasting. Point plans sum across the hierarchy. Intervals describe individual SKU-region rows. These scores estimate historical performance. The organizer's hidden-period score is unknown.
+The direct ensemble blends 5 LightGBM models. A LightGBM order-probability classifier then sets a row to zero when it gives less than a 50% chance of any order, because WAPE rewards the median outcome and such a month's median is zero. On the development windows this moved mean WAPE from 29.91% to 29.63%.
+
+The final method is **Direct ensemble**. The final forecast uses all available history through October 2026. The empirical P10–P90 range covered 82.88% of held-out observations. WAPE sums absolute row errors and divides by total observed demand. Signed bias sums forecast minus observed demand over the same denominator. Positive bias indicates overforecasting. Point plans sum across the hierarchy. Intervals describe individual SKU-region rows. These scores estimate historical performance. The organizer's hidden-period score is unknown.
 
 ## Planner findings
 
-- **Review North American retooling with the account owner.** The P50 plan assigns 1,080 units to Orion Driveline in North America across July and August 2027. Event EV-062 identifies a planned shutdown but supplies no reduction percentage, so the plan applies the drop seen in a completed analog disruption. The lifecycle & events view lists the units in the event's scope for review.
+- **Review North American retooling with the account owner.** The P50 plan assigns 1,067 units to Orion Driveline in North America across July and August 2027. Event EV-062 identifies a planned shutdown but supplies no reduction percentage, so the plan applies the drop seen in a completed analog disruption. The lifecycle & events view lists the units in the event's scope for review.
 - **Separate lost orders from deferred deliveries.** The historical ledger records 81,827 lost units. Semiconductor allocation accounts for 55,137 of them. A planner using shipments alone would miss that demand and could count subsequent backorder shipments as new orders.
-- **Prioritize regional forecast review.** Middle East & Africa has the largest held-out regional WAPE at 35.60%, compared with 29.03% overall. The forecast view supports drilling into individual horizons, customers and SKUs before committing inventory.
-- **Review capacity for Brake & Safety Systems.** Its 502,272 units make it the largest family in the plan. The exceptions view ranks individual SKU-region months by P90 minus P50 for capacity discussions. Order quantities would also require inventory position, lead time and service-level inputs.
+- **Prioritize regional forecast review.** Middle East & Africa has the largest held-out regional WAPE at 35.41%, compared with 28.72% overall. The forecast view supports drilling into individual horizons, customers and SKUs before committing inventory.
+- **Review capacity for Brake & Safety Systems.** Its 500,740 units make it the largest family in the plan. The exceptions view ranks individual SKU-region months by P90 minus P50 for capacity discussions. Order quantities would also require inventory position, lead time and service-level inputs.
 
 ## Dashboard and safeguards
 
@@ -86,6 +88,6 @@ For one SKU–region the forecast band is the model's own P10–P90. Row-level q
 
 `check_dashboard.py` regenerates the dashboard data and checks the export against the pipeline files and manifest. It runs the page's own calculations in Node and compares them with pandas for several filter selections, including the published WAPE, bias, coverage and method scores. It opens every view in headless Chrome, including filtered and no-history selections, and uses `check_dashboard_ui.js` to click through filters, drill-down, toggles, sliders and CSV downloads. Any browser console error fails the check. The browser checks are skipped with a message when Node.js or Chrome is not installed.
 
-Run-time checks reject ambiguous tied ERP revisions, duplicate reference keys, unbalanced stockout accounting, malformed horizons, nonfinite predictions, invalid lifecycle outputs, inconsistent quantiles, and submission-key drift. Independent tests reread the original organizer files, verify ledger and carryover accounting, check a known price-unit regression, and recompute the reported validation metrics. Dashboard tests exercise each view, shared filters, a single-series forecast, and a planned launch with no history.
+Run-time checks reject ambiguous tied ERP revisions, duplicate reference keys, unbalanced stockout accounting, malformed horizons, nonfinite predictions, invalid lifecycle outputs, inconsistent quantiles, and submission-key drift. Independent tests reread the original organizer files, verify ledger and carryover accounting, check a known price-unit regression, and recompute the reported validation metrics. `verify_training.py` overwrites demand after a forecast origin and confirms that the features, training labels, macro adjustment and order-probability filter do not change. Dashboard tests exercise each view, shared filters, a single-series forecast, and a planned launch with no history.
 
 Forecast revenue assumes the last available SKU price plus the announced 2027 and 2028 increases. New items use predecessor or family prices when necessary. The calendar’s qualitative events and statistically unusual orders are review evidence. Coincidence alone does not establish a demand effect.

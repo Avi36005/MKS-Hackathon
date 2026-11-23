@@ -215,6 +215,8 @@ def fitted_predict(panel, cutoff, config, cache=None):
             lambda_l2=config['reg'], objective=config['loss'], max_bin=127,
             feature_fraction=config['colsample'], num_threads=config.get('threads',4), seed=config['seed'],
             verbosity=-1, deterministic=True, force_col_wise=True)
+        # Optional LightGBM settings explored in later searches (for example linear_tree or bagging).
+        params.update(config.get('params', {}))
         dataset = lgb.Dataset(X, label=y, weight=w/w.mean())
         model = lgb.train(params, dataset, num_boost_round=config['iterations'])
         response = model.predict(query, num_threads=config.get('threads',4))
