@@ -211,5 +211,48 @@
     "development_wape_after_filter": 0.29656592711481244,
     "published_development_wape_after_filter": 0.2963253345006748,
     "kept_published": true
+  },
+  "cadence": {
+    "config": {
+      "engine": "lightgbm",
+      "loss": "regression",
+      "iterations": 350,
+      "depth": 5,
+      "leaves": 63,
+      "min_leaf": 120,
+      "rate": 0.025,
+      "reg": 8,
+      "colsample": 0.85,
+      "volume_weight": 0.55,
+      "half_life": 36,
+      "rows_per_origin": 15000,
+      "stride": 2,
+      "seed": 92266,
+      "structural": true,
+      "anchor": 0,
+      "threads": 3,
+      "future_macro": true
+    },
+    "weight": 0.5,
+    "development_wape": {
+      "before": 0.2963253345006748,
+      "after": 0.2942482035315335,
+      "folds_before": [
+        0.30970070910585085,
+        0.2829499598954987
+      ],
+      "folds_after": [
+        0.3078492096168073,
+        0.28064719744625977
+      ]
+    },
+    "weight_scan": {
+      "0.1": 0.2956772630727603,
+      "0.2": 0.2951570022820222,
+      "0.3": 0.29472659089687026,
+      "0.4": 0.29440275772207875,
+      "0.5": 0.2942482035315335
+    },
+    "level": "neutral"
   }
 }

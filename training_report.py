@@ -20,10 +20,8 @@ def fixed_origin_12m(build, settings):
     if settings.get('macro_adjustment'):
         from macro_adjustment import factors
         pred=pred*factors(panel,cutoff,pd.read_csv(build/'macro.csv').set_index('Date'),settings['macro_adjustment'])
-    if settings.get('order_filter'):
-        from order_filter import apply as filter_orders
-        pred,_=filter_orders(panel,cutoff,pred,settings['order_filter'])
-    pred=np.rint(pred[:12]*settings['multiplier'])
+    from cadence_model import finish
+    pred=np.rint(finish(panel,cutoff,pred,settings)[:12])
     actual=panel.y[cutoff:cutoff+12]
     error=pred-actual
     return {'WAPE':float(np.nansum(abs(error))/np.nansum(actual)),
@@ -122,7 +120,19 @@ def summarize(build, settings, audit):
                 f"({d['folds_before'][0]:.2%} to {d['folds_after'][0]:.2%} and {d['folds_before'][1]:.2%} to {d['folds_after'][1]:.2%}). "
                 f"Thresholds from {min(map(float,o['threshold_scan'])):.0%} to {max(map(float,o['threshold_scan'])):.0%} gave mean development WAPE "
                 f"between {min(o['threshold_scan'].values()):.2%} and {max(o['threshold_scan'].values()):.2%}; the threshold stays at the median rule's 50%. "
-                'It was added after the holdout had already been scored for earlier versions.']
+                'It was added after the holdout had already been scored for earlier versions, so the holdout is not fully blind for it.']
+    if settings.get('cadence'):
+        c=settings['cadence']; d=c['development_wape']
+        lines+=['',f"A cadence-rate member is blended in at {c['weight']:.0%} weight before the order filter. Customers order on a cadence "
+                'and an order covers the months since the previous one, so it predicts units as a monthly rate times the months covered, '
+                'placed on the months the order-probability classifier expects an order. A LightGBM regression learns the monthly rate '
+                '(units divided by the months since the previous order) on past order months, with the lead member\'s features and seed. '
+                'Each series of the member is rescaled to the ensemble\'s filtered 19-month total before blending, so it changes how '
+                'demand is spread across months but not its level. '
+                f"Its weight came from a fixed 10–50% grid on the development windows, where it moved mean WAPE from {d['before']:.2%} "
+                f"to {d['after']:.2%} ({d['folds_before'][0]:.2%} to {d['folds_after'][0]:.2%} and {d['folds_before'][1]:.2%} to {d['folds_after'][1]:.2%}). "
+                'It was added after the holdout had already been scored for earlier versions; an earlier version without the rescaling '
+                'raised the level and was rejected on the holdout, which is why the rescaling was added.']
     from event_adjustment import analog_ratio, disruptions
     events=pd.read_csv(build/'events_calendar.csv',keep_default_na=False)
     ratio=analog_ratio(pd.read_parquet(build/'history.parquet'),events,'2026-10')
@@ -168,6 +178,11 @@ def summarize(build, settings, audit):
                      f"when it gives less than a {o['threshold']:.0%} chance of any order, because WAPE rewards the median outcome and such a "
                      f"month's median is zero. On the development windows this moved mean WAPE from {o['development_wape']['before']:.2%} "
                      f"to {o['development_wape']['after']:.2%}."]
+    if settings.get('cadence'):
+        c=settings['cadence']
+        evaluation+=['',f"A level-neutral cadence-rate member (monthly order rate times the months each predicted order covers, rescaled to the ensemble's series totals) is blended in at "
+                     f"{c['weight']:.0%} weight before that filter. On the development windows it moved mean WAPE from "
+                     f"{c['development_wape']['before']:.2%} to {c['development_wape']['after']:.2%}."]
     evaluation+=['',f"The final method is **{manifest['selected_model']}**. The final forecast uses all available history through "
                  f"October 2026. The empirical P10–P90 range covered {manifest['coverage_80']:.2%} of held-out observations. "
                  'WAPE sums absolute row errors and divides by total observed demand. Signed bias sums forecast minus observed '

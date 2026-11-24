@@ -89,6 +89,28 @@ class TemporalChecks(unittest.TestCase):
         self.assertTrue(((prob>=0)&(prob<=1)).all())
         np.testing.assert_array_equal(before,np.where(prob<.5,0,base))
 
+    def test_cadence_member_ignores_future_demand(self):
+        from cadence_model import forecast, months_covered
+        p=self.panel
+        cutoff=45
+        config={'structural':True,'seed':8,'stride':6,'rows_per_origin':300,'half_life':36,'volume_weight':.5,
+                'anchor':1,'threads':2,'loss':'regression','rate':.1,'leaves':15,'min_leaf':50,'reg':2,
+                'colsample':1.,'iterations':20}
+        prob=np.random.default_rng(0).random((19,len(p.series)))
+        before=forecast(p,cutoff,config,prob,.5)
+        save=p.y[cutoff:].copy()
+        try:
+            p.y[cutoff:]=98765
+            p.features.cache_clear()
+            np.testing.assert_array_equal(before,forecast(p,cutoff,config,prob,.5))
+        finally:
+            p.y[cutoff:]=save
+            p.features.cache_clear()
+        # Zero outside predicted order months; months covered counts from the last order before the cutoff.
+        self.assertTrue((before[prob<.5]==0).all())
+        covered=months_covered(p,cutoff,prob>=.5)
+        self.assertTrue(((covered>=1)&(covered<=12)).all())
+
     def test_planned_successors_have_finite_feature_scales(self):
         p=self.panel
         missing=~np.isfinite(p.y).any(axis=0)

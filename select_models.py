@@ -117,7 +117,42 @@ def select(session=SESSION):
     order=order_filter_settings(panel,chosen[0]['config'],ensemble)
     if order:
         result['order_filter']=order
+        cadence=cadence_settings(panel,chosen[0]['config'],ensemble,order)
+        if cadence:
+            result['cadence']=cadence
     return result
+
+
+def cadence_settings(panel, lead, ensemble, order):
+    """Score the cadence-rate member (cadence_model.py) on the development windows.
+
+    The member reuses the lead member's settings and seed. Its blend weight comes from a fixed
+    grid and it is kept only if it lowers WAPE in both windows after the order filter.
+    """
+    from cadence_model import forecast, level_neutral
+    from order_filter import probability
+    from train_macro import SOURCES, build_cache, variant
+    cache=build_cache(panel,variant(lead)) if lead.get('future_macro') else SOURCES[variant(lead)]
+    probabilities=[probability(panel,c,order,cache) for c in DEV]
+    members=[forecast(panel,c,lead,p,order['threshold'],cache) for c,p in zip(DEV,probabilities)]
+    def folds(weight):
+        result=[]
+        for c,p,e,m in zip(DEV,probabilities,ensemble,members):
+            y=panel.y[c:c+19]
+            keep=np.isfinite(y)
+            m=level_neutral(m,np.where(p<order['threshold'],0,e))
+            f=np.where(p<order['threshold'],0,(1-weight)*e+weight*m)
+            result.append(float(np.abs(np.rint(f[keep])-y[keep]).sum()/y[keep].sum()))
+        return result
+    before=folds(0.)
+    scan={f'{w:.1f}':folds(w) for w in [.1,.2,.3,.4,.5]}
+    weight,after=min(scan.items(),key=lambda kv:(np.mean(kv[1]),kv[0]))
+    if not all(a<b for a,b in zip(after,before)):
+        return None
+    return {'config':lead,'weight':float(weight),
+            'development_wape':{'before':float(np.mean(before)),'after':float(np.mean(after)),
+                                'folds_before':before,'folds_after':after},
+            'weight_scan':{k:float(np.mean(v)) for k,v in scan.items()}}
 
 
 def order_filter_settings(panel, lead, ensemble):

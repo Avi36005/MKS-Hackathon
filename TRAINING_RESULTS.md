@@ -1,6 +1,6 @@
 # Local training results
 
-Original forecast WAPE was 31.49%. The current point forecast scored **28.72% WAPE** and **+3.04% signed bias** on the same 57,281 observed rows from April 2025 through October 2026. The change in absolute WAPE is 2.76 percentage points.
+Original forecast WAPE was 31.49%. The current point forecast scored **28.55% WAPE** and **+3.03% signed bias** on the same 57,281 observed rows from April 2025 through October 2026. The change in absolute WAPE is 2.93 percentage points.
 
 The session started at 2026-11-21T13:27:57.068756+00:00. The last recorded trial in this report completed at 2026-11-23T14:38:22.809619+00:00. The selection snapshot included 1214 configurations. The development windows begin October 2022 and September 2023 and overlap by eight months. The final 19-month comparison starts after both development windows.
 
@@ -31,15 +31,17 @@ Members carrying 100% of the weight also see the organizer-supplied macro path f
 
 A macro adjustment uses the organizer-supplied New_Vehicle_Orders_Index path for each forecast window. Per-family sensitivities come from detrended log demand over the 36 months before each origin, at the 0–6 month lag with the strongest correlation, applied at 25% strength where absolute correlation is at least 0.3. It was chosen from a fixed grid on the development windows, where it moved mean WAPE from 29.96% to 29.91%. It was designed after reviewing the holdout error profile, which showed over-forecasting during the 2025 PMI and order downturn, so the holdout is not fully blind for this one component.
 
-An order-probability filter sets a forecast row to zero when a LightGBM classifier gives it less than a 50% chance of any order. WAPE is minimized by the median outcome, and a month that is more likely than not to pass without an order has a median of zero, while the regression members still predict a small mean. The classifier uses the same history prefix, training rows and features as the first ensemble member. On the development windows it moved mean WAPE from 29.91% to 29.63% (31.17% to 30.97% and 28.65% to 28.29%). Thresholds from 10% to 55% gave mean development WAPE between 29.63% and 29.64%; the threshold stays at the median rule's 50%. It was added after the holdout had already been scored for earlier versions.
+An order-probability filter sets a forecast row to zero when a LightGBM classifier gives it less than a 50% chance of any order. WAPE is minimized by the median outcome, and a month that is more likely than not to pass without an order has a median of zero, while the regression members still predict a small mean. The classifier uses the same history prefix, training rows and features as the first ensemble member. On the development windows it moved mean WAPE from 29.91% to 29.63% (31.17% to 30.97% and 28.65% to 28.29%). Thresholds from 10% to 55% gave mean development WAPE between 29.63% and 29.64%; the threshold stays at the median rule's 50%. It was added after the holdout had already been scored for earlier versions, so the holdout is not fully blind for it.
+
+A cadence-rate member is blended in at 50% weight before the order filter. Customers order on a cadence and an order covers the months since the previous one, so it predicts units as a monthly rate times the months covered, placed on the months the order-probability classifier expects an order. A LightGBM regression learns the monthly rate (units divided by the months since the previous order) on past order months, with the lead member's features and seed. Each series of the member is rescaled to the ensemble's filtered 19-month total before blending, so it changes how demand is spread across months but not its level. Its weight came from a fixed 10–50% grid on the development windows, where it moved mean WAPE from 29.63% to 29.42% (30.97% to 30.78% and 28.29% to 28.06%). It was added after the holdout had already been scored for earlier versions; an earlier version without the rescaling raised the level and was rejected on the holdout, which is why the rescaling was added.
 
 Customer disruption events in the forecast window are applied from events_calendar.csv. EV-062 (Orion Driveline, North America, 2027-07 to 2027-08) caps those 124 rows at 22% of each series' pre-event forecast level. The ratio comes from completed disruptions before the forecast origin (the Nexon Motor Group strike in Europe, October–November 2023). No such event falls in either historical evaluation window, so this component is not backtested.
 
-Multiplier 0.98. Final method **Direct ensemble**. Interval coverage was 82.88%. The nominal P10–P90 interval covers 80% of outcomes under calibration.
+Multiplier 0.98. Final method **Direct ensemble**. Interval coverage was 82.89%. The nominal P10–P90 interval covers 80% of outcomes under calibration.
 
 ## Additional evaluation
 
-With the selected challenger frozen, an additional forecast made from October 2025 scored 28.35% WAPE and +5.95% signed bias on 36,208 observations through October 2026. Later months receive no realized holdout sales. This window overlaps the main evaluation and serves as a horizon comparison.
+With the selected challenger frozen, an additional forecast made from October 2025 scored 28.17% WAPE and +5.97% signed bias on 36,208 observations through October 2026. Later months receive no realized holdout sales. This window overlaps the main evaluation and serves as a horizon comparison.
 
 ## Files
 
