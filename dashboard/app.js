@@ -826,12 +826,39 @@
     return out;
   }
 
+  function guardrailIndex(list) {
+    const G = D.guardrails, inView = new Set(list), f = G.flags, idx = [];
+    for (let i = 0; i < f.c.length; i++) if (f.s[i] < 0 || inView.has(f.s[i])) idx.push(i);
+    return idx.sort((a, b) => f.sev[b] - f.sev[a] || f.c[a] - f.c[b] || f.s[a] - f.s[b] || f.t[a] - f.t[b]);
+  }
+
+  function guardrailSection(list) {
+    const G = D.guardrails;
+    if (!G) return '';
+    const f = G.flags, idx = guardrailIndex(list), V = G.validation || {}, base = V['all rows'];
+    const shown = idx.slice(0, 200);
+    const where = i => (f.s[i] < 0 ? ['—', '—', '—'] : [name('sku', f.s[i]), name('region', f.s[i]), name('customer', f.s[i])]);
+    return `<section class="card"><div class="ch"><div><h3>Guardrails</h3><p class="cs">Hard limits stop a build before it is published. Flags mark forecast rows and series that rest on conditions the models rarely saw in training; they never change the forecast.</p></div></div>` +
+      `<table class="t"><thead><tr><th>Hard limit</th><th class="n">Measured</th><th>Status</th></tr></thead><tbody>` +
+      G.limits.map(l => `<tr><td>${esc(l.limit)}</td><td class="n">${esc(l.shown)}</td><td>${l.passed ? 'Passed' : '<b>Failed</b>'}</td></tr>`).join('') + '</tbody></table></section>' +
+      `<section class="card"><div class="ch"><div><h3>Flags for review</h3><p class="cs">Counts for the current selection. The backtest columns apply the same rules at the backtest origin, using only data available then${base ? `; all backtest rows scored ${pct(base.wape)} WAPE and ${spct(base.bias)} bias` : ''}.</p></div></div>` +
+      `<table class="t"><thead><tr><th>Check</th><th class="n">Flags in view</th><th class="n">Backtest rows flagged</th><th class="n">Backtest WAPE</th><th class="n">Backtest bias</th></tr></thead><tbody>` +
+      G.checks.map((c, k) => { const v = V[c] || {}; return `<tr><td>${esc(c)}</td><td class="n">${fmt(idx.filter(i => f.c[i] === k).length)}</td><td class="n">${fmt(v.rows)}</td><td class="n">${pct(v.wape)}</td><td class="n">${spct(v.bias)}</td></tr>`; }).join('') +
+      '</tbody></table></section>' +
+      `<section class="card"><div class="ch"><div><h3>${shown.length < idx.length ? `First ${fmt(shown.length)} of ${fmt(idx.length)} flags` : `${fmt(idx.length)} flags`} in view</h3><p class="cs">Severe flags first. Series-level flags have no month; macro flags apply to every series.</p></div>` +
+      `<div class="tools"><button type="button" class="btn" data-dl="guardrails">Download flags</button></div></div>` +
+      (shown.length ? `<div class="scroll"><table class="t"><thead><tr><th>Check</th><th>Severity</th><th>Month</th><th>SKU</th><th>Region</th><th>Customer</th><th>Detail</th></tr></thead><tbody>` +
+        shown.map(i => { const [k, r, c] = where(i); return `<tr><td>${esc(G.checks[f.c[i]])}</td><td>${f.sev[i] ? '<b>Severe</b>' : 'Review'}</td><td>${f.t[i] < 0 ? '—' : mon(FM[f.t[i]])}</td><td>${esc(k)}</td><td>${esc(r)}</td><td>${esc(c)}</td><td>${esc(f.d[i])}</td></tr>`; }).join('') +
+        '</tbody></table></div>' : empty('No guardrail flags for this selection.')) + '</section>';
+  }
+
   function exceptions({ list }) {
     const rank = state.ui.rank, rows = exceptionRows(list);
     const key = rank === 'upside' ? r => r.up : r => (ok(r.chg) ? Math.abs(r.chg) : -1);
     rows.sort((a, b) => key(b) - key(a));
     const shown = rows.slice(0, 150);
     view.innerHTML = head('forecast', 'Planner exceptions', 'The SKU–region months that most deserve a planner’s attention before inventory is committed.') +
+      guardrailSection(list) +
       `<div class="controls"><label>Rank by${seg('rank', [['upside', 'Upside risk (P90 − P50)'], ['change', 'Change vs same month last year']], rank)}</label></div>` +
       `<section class="card"><div class="ch"><div><h3>Top ${shown.length} of ${fmt(rows.length)} plan rows</h3><p class="cs">${rank === 'upside' ? 'Largest gap between P90 and P50: where a capacity buffer matters most.' : `Largest absolute change against the same month a year earlier (available for the first 12 plan months).`}</p></div>` +
       `<div class="tools"><button type="button" class="btn" data-dl="exceptions">Download ranked list</button></div></div><div class="scroll"><table class="t"><thead><tr><th>Month</th><th>SKU</th><th>Region</th><th>Customer</th><th class="n">P50</th><th class="n">P90</th><th class="n">Upside</th><th class="n">Same month last year</th><th class="n">Change</th></tr></thead><tbody>` +
@@ -918,6 +945,11 @@
       const rows = [];
       for (const s of list) for (let t = 0; t < state.ui.horizon; t++) { const i = s * F + t; if (ok(M.fc.p50[i])) rows.push([FM[t], ...keyCols(s), M.fc.p50[i], M.fc.p90[i], M.fc.p90[i] - M.fc.p50[i], M.fc.v90[i]]); }
       csv('celeris_procurement_p90.csv', ['Date', ...KEYH, 'P50', 'P90', 'Buffer', 'P90_value_USD'], rows);
+    },
+    guardrails(list) {
+      const G = D.guardrails, f = G.flags;
+      csv('celeris_guardrail_flags.csv', ['Check', 'Severity', 'Date', ...KEYH, 'Detail'],
+        guardrailIndex(list).map(i => [G.checks[f.c[i]], f.sev[i] ? 'severe' : 'review', f.t[i] < 0 ? '' : FM[f.t[i]], ...(f.s[i] < 0 ? KEYH.map(() => '') : keyCols(f.s[i])), f.d[i]]));
     },
     exceptions(list) {
       const rows = exceptionRows(list), key = state.ui.rank === 'upside' ? r => r.up : r => (ok(r.chg) ? Math.abs(r.chg) : -1);

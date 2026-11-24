@@ -90,6 +90,9 @@ async function main() {
   await step('procurement csv', null, download("document.querySelector('[data-dl=procurement]').click();"));
   await step('exceptions by change', "document.querySelector('[data-view=exceptions]').click(); document.querySelector('[data-ui=rank][data-v=change]').click();",
     "return {status: document.body.dataset.status, rows: document.querySelectorAll('tbody tr').length};");
+  await step('guardrails section', null,
+    "return {status: document.body.dataset.status, cards: [...document.querySelectorAll('.card h3')].map(h => h.textContent).filter(t => /Guardrails|Flags for review|flags/.test(t)).length, limits: [...document.querySelectorAll('.card td')].filter(td => td.textContent === 'Passed').length};");
+  await step('guardrails csv', null, download("document.querySelector('[data-dl=guardrails]').click();"));
   await open('#overview?sku=PTC-029');
   for (const v of ['overview', 'health', 'explorer', 'anomalies', 'stockouts', 'drivers', 'forecast', 'whatif', 'procurement', 'lifecycle', 'exceptions', 'analysis', 'downloads']) {
     await step('launch SKU tab ' + v, `document.querySelector('[data-view=${v}]').click();`);

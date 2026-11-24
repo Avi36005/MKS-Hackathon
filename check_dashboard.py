@@ -82,6 +82,17 @@ class DashboardChecks(unittest.TestCase):
             self.assertIn(name, html)
             self.assertTrue((SITE / name).exists(), name)
 
+    def test_guardrails_exported(self):
+        g = self.data['guardrails']
+        flags = pd.read_csv(OUT / 'guardrails.csv', keep_default_na=False)
+        self.assertEqual(len(g['flags']['c']), len(flags))
+        self.assertEqual(len(flags), self.manifest['guardrails']['flag_count'])
+        self.assertTrue(all(limit['passed'] for limit in g['limits']))
+        self.assertEqual([g['checks'][c] for c in g['flags']['c']], flags.Check.tolist())
+        sku = [self.data['dims']['sku'][self.data['series']['sku'][s]] if s >= 0 else '' for s in g['flags']['s']]
+        self.assertEqual(sku, flags.SKU_ID.tolist())
+        self.assertEqual(set(g['validation']) - {'all rows'}, set(json.loads((OUT / 'guardrails.json').read_text())['holdout_validation']) - {'all rows'})
+
     def test_export_matches_published_build(self):
         d, m = self.data, self.manifest
         self.assertEqual(d['meta']['build'], OUT.name)
@@ -217,6 +228,10 @@ class DashboardChecks(unittest.TestCase):
         steps = {s['name']: s for s in result['steps']}
         self.assertEqual(steps['celeris_forecast.csv']['lines'], int(self.forecast.Product_Family.eq('Electrical Assemblies').sum()))
         self.assertEqual(steps['celeris_procurement_p90.csv']['lines'], len(self.forecast))
+        guard = pd.read_csv(OUT / 'guardrails.csv', keep_default_na=False)
+        self.assertEqual(steps['celeris_guardrail_flags.csv']['lines'], len(guard))
+        self.assertEqual(steps['guardrails section']['cards'], 3)
+        self.assertEqual(steps['guardrails section']['limits'], len(json.loads((OUT / 'guardrails.json').read_text())['hard_limits']))
         chip = steps['anomaly chip']['active']
         self.assertEqual(steps[f"celeris_anomalies_{chip.lower().replace(' ', '_')}.csv"]['lines'], int(self.flags.Type.eq(chip).sum()))
         self.assertNotEqual(steps['family filter']['count'], steps['load overview']['count'])

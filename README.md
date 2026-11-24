@@ -41,6 +41,7 @@ A successful run updates the `outputs` link atomically and refreshes the dashboa
 | drivers.csv, series.csv | Family-level macro correlations and recent ordering-pattern classifications |
 | master.csv, macro.csv | Cleaned product and indicator references |
 | manifest.json | Input checksum, row counts, selected model, held-out accuracy and interval coverage |
+| guardrails.csv, guardrails.json | Hard-limit results, out-of-distribution review flags and their holdout validation |
 
 The submission bundle also carries the CSV at the top level. Its project directory contains the code, inputs, tests, and instructions for reproducing the dashboard.
 
@@ -91,3 +92,11 @@ For one SKU–region the forecast band is the model's own P10–P90. Row-level q
 Run-time checks reject ambiguous tied ERP revisions, duplicate reference keys, unbalanced stockout accounting, malformed horizons, nonfinite predictions, invalid lifecycle outputs, inconsistent quantiles, and submission-key drift. Independent tests reread the original organizer files, verify ledger and carryover accounting, check a known price-unit regression, and recompute the reported validation metrics. `verify_training.py` overwrites demand after a forecast origin and confirms that the features, training labels, macro adjustment and order-probability filter do not change. Dashboard tests exercise each view, shared filters, a single-series forecast, and a planned launch with no history.
 
 Forecast revenue assumes the last available SKU price plus the announced 2027 and 2028 increases. New items use predecessor or family prices when necessary. The calendar’s qualitative events and statistically unusual orders are review evidence. Coincidence alone does not establish a demand effect.
+
+## Guardrails
+
+`guardrails.py` runs inside `run.py` after the forecast is built and before the new build is published, so a failing forecast never replaces the current outputs. It has two layers.
+
+Hard limits stop the build. No forecast row may exceed five times its series' highest observed month (series with at least 12 months of history). The 19-month total must stay between 70% and 130% of the preceding 19 months of demand, and every product family between 50% and 150% of its own. Forecast-window macro indicators may leave their historical range by at most half that range. `verify.py` shows that each limit rejects a deliberately broken forecast and that a failed limit stops the build before any guardrail file is written.
+
+Out-of-distribution flags never change the forecast. They mark positive forecast rows whose model inputs fall outside the 0.5–99.5 percentile range of the training rows (review at 6 inputs, severe at 11), forecast rows above 1.5 times the series' highest month, series with under 12 months of history, series whose mean forecast is more than twice or under half their last 12 months (planned end-of-life drops excepted), series with recent orders but an all-zero forecast, and forecast-window macro values outside their history. Flags are listed in `guardrails.csv` and in the dashboard's exceptions view. `guardrails.json` recomputes every flag at the March 2025 holdout origin, using only data available then, and reports the error of the flagged rows against all rows, so a planner can see how much each flag matters.

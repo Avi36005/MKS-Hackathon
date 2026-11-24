@@ -92,5 +92,73 @@ class ForecastChecks(unittest.TestCase):
             features(np.ones((51,2)),50,None,None,None)
 
 
+class GuardrailChecks(unittest.TestCase):
+    """Hard limits block implausible builds; review flags agree with the published files."""
+    @classmethod
+    def setUpClass(cls):
+        cls.history = pd.read_parquet(OUT / 'history.parquet')
+        cls.final = pd.read_parquet(OUT / 'forecast.parquet')
+        cls.macro = pd.read_csv(OUT / 'macro.csv').set_index('Date')
+        cls.origin = cls.history.Date.max()
+
+    def test_published_guardrails_agree_with_files(self):
+        summary = json.loads((OUT / 'guardrails.json').read_text())
+        flags = pd.read_csv(OUT / 'guardrails.csv', keep_default_na=False)
+        manifest = json.loads((OUT / 'manifest.json').read_text())
+        self.assertTrue(all(limit['passed'] for limit in summary['hard_limits']))
+        self.assertEqual(manifest['guardrails'], {'hard_limits_passed': True, 'flag_count': len(flags)})
+        counts = flags.groupby(['Check', 'Severity']).size()
+        self.assertEqual({f'{c} ({s})': int(n) for (c, s), n in counts.items()}, summary['flags'])
+        self.assertEqual(summary['holdout_validation']['all rows']['wape'], round(manifest['holdout']['WAPE'], 4))
+        rows = flags[flags.Date.ne('') & flags.SKU_ID.ne('')]
+        keys = pd.MultiIndex.from_frame(self.final[['Date', 'SKU_ID', 'Region']])
+        self.assertTrue(pd.MultiIndex.from_frame(rows[['Date', 'SKU_ID', 'Region']]).isin(keys).all())
+
+    def test_hard_limits_reject_implausible_forecasts(self):
+        from guardrails import ROW_MULTIPLE_LIMIT, hard_limits
+        check = lambda final, macro=self.macro: [l['passed'] for l in hard_limits(final, self.history, macro, self.origin)]
+        self.assertEqual(check(self.final), [True] * 4)
+        stats = self.history.groupby(['SKU_ID', 'Region']).Demand.agg(['count', 'max'])
+        row = self.final.join(stats, on=['SKU_ID', 'Region']).query('count >= 24 and max > 10').index[0]
+        spike = self.final.copy()
+        spike.loc[row, 'P50'] = int(stats.loc[(spike.at[row, 'SKU_ID'], spike.at[row, 'Region']), 'max'] * ROW_MULTIPLE_LIMIT) + 5
+        self.assertFalse(check(spike)[0])
+        self.assertFalse(check(self.final.assign(P50=self.final.P50 * 2))[1])
+        family = self.final.copy()
+        family.loc[family.Product_Family.eq(family.Product_Family.iloc[0]), 'P50'] = 0
+        self.assertFalse(check(family)[2])
+        shocked = self.macro.copy()
+        shocked.loc[shocked.index > self.origin, 'ISM_Manufacturing_PMI'] = 200
+        self.assertFalse(check(self.final, shocked)[3])
+
+    def test_failed_limit_stops_the_build(self):
+        import shutil, tempfile
+        from guardrails import evaluate
+        with tempfile.TemporaryDirectory() as folder:
+            build = Path(folder)
+            for name in ['history.parquet', 'holdout.parquet', 'master.csv', 'macro.csv', 'events_calendar.csv']:
+                shutil.copy(OUT / name, build / name)
+            self.final.assign(P50=self.final.P50 * 3).to_parquet(build / 'forecast.parquet')
+            with self.assertRaisesRegex(ValueError, 'Guardrail failed'):
+                evaluate(build, None)
+            self.assertFalse((build / 'guardrails.csv').exists())
+
+    def test_review_flags_on_constructed_series(self):
+        from guardrails import forecast_flags
+        months = [str(m) for m in pd.period_range('2024-11', '2026-10', freq='M')]
+        history = pd.DataFrame({'Date': months, 'SKU_ID': 'A', 'Region': 'X', 'Demand': [10.0] * 24})
+        frame = pd.DataFrame({'Date': ['2026-11', '2026-12'] * 2, 'SKU_ID': ['A', 'A', 'B', 'B'], 'Region': 'X',
+                              'P50': [0, 0, 4, 4], 'Inactive': False})
+        master = pd.DataFrame({'EOL_Date': ['', '']}, index=['A', 'B'])
+        flags, _ = forecast_flags(frame, history, master, '2026-10', np.array([0, 12, 7, 12]), 100)
+        found = set(zip(flags.SKU_ID, flags.Date, flags.Check, flags.Severity))
+        self.assertIn(('A', '', 'silenced', 'review'), found)
+        self.assertIn(('B', '', 'new', 'review'), found)
+        self.assertIn(('B', '2026-11', 'inputs', 'review'), found)
+        self.assertIn(('B', '2026-12', 'inputs', 'severe'), found)
+        # A zero forecast is never flagged for input drift, and a silenced series is not also a level drop.
+        self.assertFalse(((flags.SKU_ID == 'A') & flags.Check.isin(['inputs', 'jump_down'])).any())
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

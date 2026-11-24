@@ -238,7 +238,33 @@ def build_data(build):
         'sensitivity': {c: sensitivity(history, macro, c) for c in indicators},
         'events': calendar.to_dict('records'),
     }
+    data['guardrails'] = guardrail_data(build, future, sid, fc_months)
     return data
+
+
+def guardrail_data(build, future, sid, fc_months):
+    """Hard limits, out-of-distribution flags and their holdout validation from guardrails.py, if present."""
+    if not (build / 'guardrails.json').exists():
+        return None
+    summary = json.loads((build / 'guardrails.json').read_text())
+    flags = pd.read_csv(build / 'guardrails.csv', keep_default_na=False)
+    series_of = {(r.SKU_ID, r.Region): sid[(r.SKU_ID, r.Region, r.Sales_Channel, r.Customer_Name)]
+                 for r in future[KEY4].drop_duplicates().itertuples(index=False)}
+    month_of = {m: i for i, m in enumerate(fc_months)}
+    from guardrails import CHECKS
+    checks = list(CHECKS.values())
+    if not set(flags.Check) <= set(checks):
+        raise ValueError('Unknown guardrail check in guardrails.csv')
+    missing = [k for k in zip(flags.SKU_ID, flags.Region) if k[0] and k not in series_of]
+    if missing:
+        raise ValueError(f'Guardrail flags for unknown series: {missing[:3]}')
+    return {'limits': summary['hard_limits'], 'validation': summary['holdout_validation'],
+            'thresholds': summary['thresholds'], 'checks': checks,
+            'flags': {'s': [series_of.get(k, -1) for k in zip(flags.SKU_ID, flags.Region)],
+                      't': [month_of.get(d, -1) for d in flags.Date],
+                      'c': [checks.index(c) for c in flags.Check],
+                      'sev': [int(v == 'severe') for v in flags.Severity],
+                      'd': flags.Detail.tolist()}}
 
 
 def export(build=None, site=SITE):

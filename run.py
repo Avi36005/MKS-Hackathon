@@ -51,6 +51,10 @@ def main():
         result=forecast(history,test,master,macro,files['events_calendar'],out,settings)
         for name in ['inventory_stockouts','events_calendar']:
             files[name].to_csv(out/(name+'.csv'),index=False)
+        # Guardrails run before publishing. A failed hard limit raises here, so the build is never published.
+        print('Checking guardrails',flush=True)
+        from guardrails import evaluate as check_guardrails
+        result['guardrails']=check_guardrails(out,settings)
         result.update(archive_sha256=hashlib.sha256(archives[0].read_bytes()).hexdigest(),input_rows={k:len(v) for k,v in files.items()},clean_rows=len(history),scorable_history=int(history.Demand.notna().sum()))
         (out/'manifest.json').write_text(json.dumps(result,indent=2,allow_nan=False))
         dest=builds/('build-'+out.name)
