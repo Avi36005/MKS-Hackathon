@@ -13,7 +13,7 @@
         "reg": 8,
         "colsample": 0.85,
         "volume_weight": 0.55,
-        "half_life": 36,
+        "half_life": 12,
         "rows_per_origin": 15000,
         "stride": 2,
         "seed": 92266,
@@ -37,7 +37,7 @@
         "reg": 8,
         "colsample": 0.7,
         "volume_weight": 0.3,
-        "half_life": 36,
+        "half_life": 12,
         "rows_per_origin": 15000,
         "stride": 2,
         "seed": 90018,
@@ -61,7 +61,7 @@
         "reg": 20,
         "colsample": 0.85,
         "volume_weight": 1.0,
-        "half_life": 18,
+        "half_life": 12,
         "rows_per_origin": 9000,
         "stride": 2,
         "seed": 91175,
@@ -86,7 +86,7 @@
         "reg": 20,
         "colsample": 0.7,
         "volume_weight": 0.3,
-        "half_life": 150,
+        "half_life": 12,
         "rows_per_origin": 15000,
         "stride": 2,
         "seed": 91230,
@@ -110,7 +110,7 @@
         "reg": 8,
         "colsample": 0.85,
         "volume_weight": 0.55,
-        "half_life": 36,
+        "half_life": 12,
         "rows_per_origin": 15000,
         "stride": 2,
         "seed": 92185,
@@ -427,5 +427,15 @@
       0.3026,
       0.2787
     ]
+  },
+  "recent_weighting": {
+    "half_life": 12,
+    "development_wape": {
+      "four_window_before": 0.2778,
+      "four_window_after": 0.2774,
+      "recent_windows_before": 0.2649,
+      "recent_windows_after": 0.2638
+    },
+    "note": "Structural-break robustness (Eklund, Kapetanios & Price): training rows decay with a 12-month half-life in every main member."
   }
 }

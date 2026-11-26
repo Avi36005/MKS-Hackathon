@@ -195,6 +195,12 @@ def summarize(build, settings, audit):
         evaluation+=['',f"A level-neutral cadence-rate member (monthly order rate times the months each predicted order covers, rescaled to the ensemble's series totals) is blended in at "
                      f"{c['weight']:.0%} weight before that filter. On the development windows it moved mean WAPE from "
                      f"{c['development_wape']['before']:.2%} to {c['development_wape']['after']:.2%}."]
+    if settings.get('recent_weighting'):
+        r=settings['recent_weighting']; d=r['development_wape']
+        evaluation+=['',f"Training rows in every main member decay with a {r['half_life']}-month half-life, so the models adapt faster after a break "
+                     "such as the 2025 EV plateau (the standard remedy for recent structural change). It was checked on four development windows "
+                     "(origins September 2022, August 2023, February 2024 and August 2024, all ending before the holdout): mean WAPE "
+                     f"{d['four_window_before']:.2%} to {d['four_window_after']:.2%}, and {d['recent_windows_before']:.2%} to {d['recent_windows_after']:.2%} on the two 2024 windows."]
     if settings.get('shape_members'):
         f=settings['shape_development_wape']
         evaluation+=['',"A second set of the same members also sees SKU-wide momentum pooled across regions, lifecycle age and the order-calendar "
