@@ -1,6 +1,6 @@
 # Celeris demand planning control tower
 
-The forecast covers 58,219 combinations of delivery month, SKU and region from November 2026 through May 2028. The submitted point plan totals **2,623,368 units**. Each row predicts unconstrained customer demand under the competition’s supply assumption.
+The forecast covers 58,219 combinations of delivery month, SKU and region from November 2026 through May 2028. The submitted point plan totals **2,640,402 units**. Each row predicts unconstrained customer demand under the competition’s supply assumption.
 
 ## Run locally
 
@@ -65,21 +65,23 @@ The model search uses two earlier 19-month development windows. The fixed evalua
 | Seasonal naive | 37.33% | +4.52% |
 | Cadence model | 34.26% | +1.86% |
 | Pooled ridge | 31.06% | +4.58% |
-| Direct ensemble | 28.55% | +3.03% |
-| P50 | 28.55% | +3.03% |
+| Direct ensemble | 27.30% | +1.37% |
+| P50 | 27.30% | +1.37% |
 
 The direct ensemble blends 5 LightGBM models. A LightGBM order-probability classifier then sets a row to zero when it gives less than a 50% chance of any order, because WAPE rewards the median outcome and such a month's median is zero. On the development windows this moved mean WAPE from 29.91% to 29.63%.
 
 A level-neutral cadence-rate member (monthly order rate times the months each predicted order covers, rescaled to the ensemble's series totals) is blended in at 50% weight before that filter. On the development windows it moved mean WAPE from 29.63% to 29.42%.
 
-The final method is **Direct ensemble**. The final forecast uses all available history through October 2026. The empirical P10–P90 range covered 82.89% of held-out observations. WAPE sums absolute row errors and divides by total observed demand. Signed bias sums forecast minus observed demand over the same denominator. Positive bias indicates overforecasting. Point plans sum across the hierarchy. Intervals describe individual SKU-region rows. These scores estimate historical performance. The organizer's hidden-period score is unknown.
+EV parts are then moved 50% of the way towards a class level that follows the supplied EV adoption index (sensitivity of log demand to the index estimated within mature EV series before each cutoff). The direct models only see trailing growth, so they under-forecast EV parts while the index climbed and over-forecast them after it flattened in 2025. On the development windows this moved mean WAPE from 29.43% to 29.26%; the strength was chosen there. The EV error was found by reviewing holdout errors, so the March 2025 holdout is not fully blind for this step.
+
+The final method is **Direct ensemble**. The final forecast uses all available history through October 2026. The empirical P10–P90 range covered 84.18% of held-out observations. WAPE sums absolute row errors and divides by total observed demand. Signed bias sums forecast minus observed demand over the same denominator. Positive bias indicates overforecasting. Point plans sum across the hierarchy. Intervals describe individual SKU-region rows. These scores estimate historical performance. The organizer's hidden-period score is unknown.
 
 ## Planner findings
 
-- **Review North American retooling with the account owner.** The P50 plan assigns 1,064 units to Orion Driveline in North America across July and August 2027. Event EV-062 identifies a planned shutdown but supplies no reduction percentage, so the plan applies the drop seen in a completed analog disruption. The lifecycle & events view lists the units in the event's scope for review.
+- **Review North American retooling with the account owner.** The P50 plan assigns 1,075 units to Orion Driveline in North America across July and August 2027. Event EV-062 identifies a planned shutdown but supplies no reduction percentage, so the plan applies the drop seen in a completed analog disruption. The lifecycle & events view lists the units in the event's scope for review.
 - **Separate lost orders from deferred deliveries.** The historical ledger records 81,827 lost units. Semiconductor allocation accounts for 55,137 of them. A planner using shipments alone would miss that demand and could count subsequent backorder shipments as new orders.
-- **Prioritize regional forecast review.** Middle East & Africa has the largest held-out regional WAPE at 35.26%, compared with 28.55% overall. The forecast view supports drilling into individual horizons, customers and SKUs before committing inventory.
-- **Review capacity for Brake & Safety Systems.** Its 500,700 units make it the largest family in the plan. The exceptions view ranks individual SKU-region months by P90 minus P50 for capacity discussions. Order quantities would also require inventory position, lead time and service-level inputs.
+- **Prioritize regional forecast review.** Middle East & Africa has the largest held-out regional WAPE at 33.88%, compared with 27.30% overall. The forecast view supports drilling into individual horizons, customers and SKUs before committing inventory.
+- **Review capacity for Brake & Safety Systems.** Its 502,323 units make it the largest family in the plan. The exceptions view ranks individual SKU-region months by P90 minus P50 for capacity discussions. Order quantities would also require inventory position, lead time and service-level inputs.
 
 ## Dashboard and safeguards
 

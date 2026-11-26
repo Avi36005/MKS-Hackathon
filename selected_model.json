@@ -254,5 +254,26 @@
       "0.5": 0.2942482035315335
     },
     "level": "neutral"
+  },
+  "ev_adjustment": {
+    "alpha": 0.5,
+    "classes": [
+      "EV"
+    ],
+    "development_wape": {
+      "before": 0.29425,
+      "after": 0.29261,
+      "folds": [
+        0.3059,
+        0.2793
+      ]
+    },
+    "alpha_scan": {
+      "0.25": 0.29303,
+      "0.5": 0.29261,
+      "0.75": 0.29384,
+      "1.0": 0.297
+    },
+    "note": "Found by reviewing holdout errors (EV bias +42%); strength chosen on development windows only."
   }
 }

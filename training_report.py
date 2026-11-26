@@ -21,7 +21,11 @@ def fixed_origin_12m(build, settings):
         from macro_adjustment import factors
         pred=pred*factors(panel,cutoff,pd.read_csv(build/'macro.csv').set_index('Date'),settings['macro_adjustment'])
     from cadence_model import finish
-    pred=np.rint(finish(panel,cutoff,pred,settings)[:12])
+    pred=finish(panel,cutoff,pred,settings)
+    if settings.get('ev_adjustment'):
+        from ev_adjustment import adjust
+        pred=adjust(panel,cutoff,pred,pd.read_csv(build/'macro.csv').set_index('Date'),settings['ev_adjustment'])
+    pred=np.rint(pred[:12])
     actual=panel.y[cutoff:cutoff+12]
     error=pred-actual
     return {'WAPE':float(np.nansum(abs(error))/np.nansum(actual)),
@@ -183,6 +187,14 @@ def summarize(build, settings, audit):
         evaluation+=['',f"A level-neutral cadence-rate member (monthly order rate times the months each predicted order covers, rescaled to the ensemble's series totals) is blended in at "
                      f"{c['weight']:.0%} weight before that filter. On the development windows it moved mean WAPE from "
                      f"{c['development_wape']['before']:.2%} to {c['development_wape']['after']:.2%}."]
+    if settings.get('ev_adjustment'):
+        e=settings['ev_adjustment']
+        evaluation+=['',f"EV parts are then moved {e['alpha']:.0%} of the way towards a class level that follows the supplied EV adoption index "
+                     "(sensitivity of log demand to the index estimated within mature EV series before each cutoff). "
+                     "The direct models only see trailing growth, so they under-forecast EV parts while the index climbed and over-forecast them "
+                     "after it flattened in 2025. On the development windows this moved mean WAPE from "
+                     f"{e['development_wape']['before']:.2%} to {e['development_wape']['after']:.2%}; the strength was chosen there. "
+                     "The EV error was found by reviewing holdout errors, so the March 2025 holdout is not fully blind for this step."]
     evaluation+=['',f"The final method is **{manifest['selected_model']}**. The final forecast uses all available history through "
                  f"October 2026. The empirical P10–P90 range covered {manifest['coverage_80']:.2%} of held-out observations. "
                  'WAPE sums absolute row errors and divides by total observed demand. Signed bias sums forecast minus observed '

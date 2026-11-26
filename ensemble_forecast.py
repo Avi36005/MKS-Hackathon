@@ -21,6 +21,10 @@ def evaluate_candidate(history, test, master, events, macro, folds, final, setti
         # Multiplier, cadence-rate blend and order filter (cadence_model.finish).
         from cadence_model import finish
         y=finish(panel,cutoff,y,settings)
+        if settings.get('ev_adjustment'):
+            # EV parts follow the supplied EV adoption path (sensitivity estimated before the cutoff).
+            from ev_adjustment import adjust
+            y=adjust(panel,cutoff,y,macro,settings['ev_adjustment'])
         h=frame.Horizon.to_numpy()-1
         j=panel.series.get_indexer(pd.MultiIndex.from_frame(frame[['SKU_ID','Region']]))
         require((j>=0).all(),'Unknown evaluation series')

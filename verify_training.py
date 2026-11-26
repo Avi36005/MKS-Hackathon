@@ -68,6 +68,23 @@ class TemporalChecks(unittest.TestCase):
             p.y[cutoff:]=save
         self.assertTrue(np.isfinite(before).all() and (before>0).all())
 
+    def test_ev_adjustment_ignores_future_demand(self):
+        from ev_adjustment import adjust
+        p=self.panel
+        macro=pd.read_csv(ROOT/'outputs'/'macro.csv').set_index('Date')
+        cutoff=75
+        base=np.ones((19,len(p.series)))*10
+        before=adjust(p,cutoff,base,macro,{'alpha':.5})
+        save=p.y[cutoff:].copy()
+        try:
+            p.y[cutoff:]=98765
+            np.testing.assert_array_equal(before,adjust(p,cutoff,base,macro,{'alpha':.5}))
+        finally:
+            p.y[cutoff:]=save
+        ev=p.meta.Powertrain_Application.to_numpy()=='EV'
+        self.assertTrue(np.isfinite(before).all() and (before>=0).all())
+        np.testing.assert_array_equal(before[:,~ev],base[:,~ev])
+
     def test_order_filter_ignores_future_demand(self):
         from order_filter import apply
         p=self.panel
