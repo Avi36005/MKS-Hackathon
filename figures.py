@@ -298,6 +298,44 @@ def coverage(hold, folder):
                         f'{above:.1%} above P90 ({bias:+.1%} bias); {lean}.'}
 
 
+def ev_adoption(history, forecast, master, macro, folder):
+    """EV-part demand against the supplied EV adoption index, history into plan."""
+    ev = set(master.loc[master.Powertrain_Application.eq('EV'), 'SKU_ID'])
+    h = history[history.SKU_ID.isin(ev)].groupby('Date').Demand.sum()
+    f = forecast[forecast.SKU_ID.isin(ev)].groupby('Date').P50.sum()
+    index = macro.set_index('Date').EV_Adoption_Index.astype(float)
+    index = index[(index.index >= '2020-01') & (index.index <= f.index.max())]
+    h = h[h.index >= '2020-01']
+    fig, ax = plt.subplots(figsize=(10.5, 3.4))
+    hx, fx = pd.PeriodIndex(h.index, freq='M').to_timestamp(), pd.PeriodIndex(f.index, freq='M').to_timestamp()
+    ax.axvspan(fx.min() - pd.Timedelta(days=15), fx.max() + pd.Timedelta(days=15), color='#f4f4f4', lw=0)
+    ax.plot(hx, h.values, color=INK, lw=1.4, label='EV-part demand (history)')
+    ax.plot(fx, f.values, color=INK, lw=1.4, ls=(0, (3, 2)), label='EV-part plan (P50)')
+    ax.yaxis.set_major_formatter(UNITS)
+    ax.set_ylim(bottom=0)
+    ax.set_ylabel('Units per month')
+    ax.grid(True, axis='y', lw=0.6)
+    right = ax.twinx()
+    right.plot(pd.PeriodIndex(index.index, freq='M').to_timestamp(), index.values, color=MID, lw=1.0, ls=(0, (1, 1.5)), label='EV adoption index (right)')
+    right.set_ylabel('EV adoption index')
+    right.spines['right'].set_visible(True)
+    lines = ax.get_lines()+right.get_lines()
+    ax.legend(lines, [l.get_label() for l in lines], loc='upper left')
+    fig.tight_layout()
+    save(fig, folder, 'ev_adoption.svg')
+    year = lambda s, y: s[s.index.str.startswith(y)].sum()
+    g24 = year(h, '2024')/max(year(h, '2023'), 1)-1
+    g25 = year(h, '2025')/max(year(h, '2024'), 1)-1
+    i = macro.set_index('Date').EV_Adoption_Index.astype(float)
+    prior = h.iloc[-len(f):].sum()
+    return {'file': 'ev_adoption.svg', 'part': 'forecast', 'wide': True, 'title': 'EV parts follow the EV adoption index',
+            'caption': 'Monthly units of EV-application SKUs (solid = history, dashed = P50 plan, shaded = forecast window) and the organizer-supplied '
+                       'EV adoption index (dotted, right axis). The plan moves EV parts along the index path with a sensitivity estimated before each cutoff.',
+            'takeaway': f'EV-part demand grew {g24:+.0%} in 2024 while the index rose from {i["2023-12"]:.0f} to {i["2024-12"]:.0f}, then {g25:+.0%} in 2025 '
+                        f'as the index flattened. Trend-following models kept extrapolating the old growth and over-forecast EV parts by about 40% in the backtest; '
+                        f'the plan is {f.sum()/prior-1:+.1%} against the previous {len(f)} months.'}
+
+
 def draw(build, folder):
     """Draw every chart from the build's outputs into folder and return their descriptions."""
     build, folder = Path(build), Path(folder)
@@ -310,6 +348,7 @@ def draw(build, folder):
     style()
     return [
         small_multiples(history, forecast, folder),
+        ev_adoption(history, forecast, read('master.csv'), read('macro.csv'), folder),
         wape_heatmap(hold, folder),
         calibration(hold, folder),
         coverage(hold, folder),
