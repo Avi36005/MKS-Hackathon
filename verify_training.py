@@ -86,6 +86,21 @@ class TemporalChecks(unittest.TestCase):
         self.assertEqual(apply_steps(c,'P50',history,events,'2025-03'),[])
         pd.testing.assert_frame_equal(c,frame)
 
+    def test_lifecycle_features_ignore_future_demand(self):
+        from lifecycle_features import extra_blocks
+        p=self.panel
+        config={'skumom':True,'age':True,'calendar':True}
+        origin=60
+        before=[b.copy() for b in extra_blocks(p,origin,config,19)]
+        save=p.y[origin:].copy()
+        try:
+            p.y[origin:]=98765
+            for a,b in zip(before,extra_blocks(p,origin,config,19)):
+                np.testing.assert_array_equal(a,b)
+        finally:
+            p.y[origin:]=save
+        self.assertTrue(all(np.isfinite(b).all() for b in before))
+
     def test_ev_adjustment_ignores_future_demand(self):
         from ev_adjustment import adjust
         p=self.panel

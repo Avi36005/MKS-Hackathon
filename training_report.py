@@ -14,17 +14,14 @@ def fixed_origin_12m(build, settings):
                       pd.read_csv(build/'events_calendar.csv',keep_default_na=False),
                       pd.read_csv(build/'macro.csv').set_index('Date'))
     cutoff=82
-    pred=np.zeros((19,len(panel.series)))
-    for member in settings['members']:
-        pred+=member['weight']*fitted_predict(panel,cutoff,member['config'])
-    if settings.get('macro_adjustment'):
-        from macro_adjustment import factors
-        pred=pred*factors(panel,cutoff,pd.read_csv(build/'macro.csv').set_index('Date'),settings['macro_adjustment'])
-    from cadence_model import finish
-    pred=finish(panel,cutoff,pred,settings)
-    if settings.get('ev_adjustment'):
-        from ev_adjustment import adjust
-        pred=adjust(panel,cutoff,pred,pd.read_csv(build/'macro.csv').set_index('Date'),settings['ev_adjustment'])
+    from ensemble_forecast import pipeline
+    macro=pd.read_csv(build/'macro.csv').set_index('Date')
+    pred=pipeline(panel,cutoff,macro,settings,settings['members'])
+    if settings.get('shape_members'):
+        import copy
+        shape=pipeline(panel,cutoff,macro,copy.deepcopy(settings),settings['shape_members'])
+        total=shape.sum(axis=0)
+        pred=np.where(total>0,shape*pred.sum(axis=0)/np.where(total>0,total,1),pred)
     pred=np.rint(pred[:12])
     actual=panel.y[cutoff:cutoff+12]
     error=pred-actual
@@ -198,6 +195,12 @@ def summarize(build, settings, audit):
         evaluation+=['',f"A level-neutral cadence-rate member (monthly order rate times the months each predicted order covers, rescaled to the ensemble's series totals) is blended in at "
                      f"{c['weight']:.0%} weight before that filter. On the development windows it moved mean WAPE from "
                      f"{c['development_wape']['before']:.2%} to {c['development_wape']['after']:.2%}."]
+    if settings.get('shape_members'):
+        f=settings['shape_development_wape']
+        evaluation+=['',"A second set of the same members also sees SKU-wide momentum pooled across regions, lifecycle age and the order-calendar "
+                     "template that best matches the last 24 months. It is used for shape only: each series keeps the main ensemble's 19-month total "
+                     f"and takes its monthly profile from the second set. On the development windows this moved mean WAPE from {f['before']:.2%} to "
+                     f"{f['after']:.2%}. Used directly, the same features had raised the holdout level and been rejected, which is why they are level-neutral here."]
     if settings.get('ev_adjustment'):
         e=settings['ev_adjustment']
         evaluation+=['',f"EV parts are then moved {e['alpha']:.0%} of the way towards a class level that follows the supplied EV adoption index "

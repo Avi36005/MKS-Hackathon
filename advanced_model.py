@@ -135,6 +135,9 @@ class DemandPanel:
 def model_features(panel, origin, config):
     base, _ = panel.features(origin)
     blocks = [base]
+    if config.get('skumom') or config.get('age') or config.get('calendar'):
+        from lifecycle_features import extra_blocks
+        blocks.extend(extra_blocks(panel, origin, config, H))
     if config.get('future_macro'):
         # Placed before structural columns because anchor targets index from the end.
         from macro_features import future_macro_features
