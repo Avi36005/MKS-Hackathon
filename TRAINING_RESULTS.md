@@ -1,6 +1,6 @@
 # Local training results
 
-Original forecast WAPE was 31.49%. The current point forecast scored **26.87% WAPE** and **+0.90% signed bias** on the same 57,281 observed rows from April 2025 through October 2026. The change in absolute WAPE is 4.62 percentage points.
+Original forecast WAPE was 31.49%. The current point forecast scored **26.84% WAPE** and **+1.37% signed bias** on the same 57,281 observed rows from April 2025 through October 2026. The change in absolute WAPE is 4.64 percentage points.
 
 The session started at 2026-11-21T13:27:57.068756+00:00. The last recorded trial in this report completed at 2026-11-23T14:38:22.809619+00:00. The selection snapshot included 1214 configurations. The development windows begin October 2022 and September 2023 and overlap by eight months. The final 19-month comparison starts after both development windows.
 
@@ -39,11 +39,11 @@ Customer disruption events in the forecast window are applied from events_calend
 
 EV-052 records a permanent capacity increase for Helios Auto Parts in India from 2025-09. Trailing-median features mix months before and after such a step, so the forecast for that customer-region is raised to the level of its last twelve post-step months (first twelve forecast months against the last twelve observed, so seasonality cancels). The step began after the March 2025 holdout origin, so this component is not backtested.
 
-Multiplier 0.98. Final method **Direct ensemble**. Interval coverage was 84.82%. The nominal P10–P90 interval covers 80% of outcomes under calibration.
+Multiplier 0.98. Final method **Direct ensemble**. Interval coverage was 85.08%. The nominal P10–P90 interval covers 80% of outcomes under calibration.
 
 ## Additional evaluation
 
-With the selected challenger frozen, an additional forecast made from October 2025 scored 26.90% WAPE and +4.14% signed bias on 36,208 observations through October 2026. Later months receive no realized holdout sales. This window overlaps the main evaluation and serves as a horizon comparison.
+With the selected challenger frozen, an additional forecast made from October 2025 scored 26.95% WAPE and +4.64% signed bias on 36,208 observations through October 2026. Later months receive no realized holdout sales. This window overlaps the main evaluation and serves as a horizon comparison.
 
 ## Files
 
