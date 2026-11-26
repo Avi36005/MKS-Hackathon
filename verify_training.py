@@ -68,6 +68,24 @@ class TemporalChecks(unittest.TestCase):
             p.y[cutoff:]=save
         self.assertTrue(np.isfinite(before).all() and (before>0).all())
 
+    def test_capacity_step_uses_only_history_before_origin(self):
+        from event_adjustment import apply_steps
+        history=pd.read_parquet(ROOT/'outputs'/'history.parquet')
+        events=pd.read_csv(ROOT/'outputs'/'events_calendar.csv',keep_default_na=False)
+        frame=pd.read_parquet(ROOT/'outputs'/'forecast.parquet')[['Date','SKU_ID','Region','Customer_Name','P50']].copy()
+        origin='2026-03'
+        a=frame.copy(); b=frame.copy()
+        first=apply_steps(a,'P50',history,events,origin)
+        later=history.Date.gt(origin)
+        changed=history.copy(); changed.loc[later,'Demand']=98765
+        second=apply_steps(b,'P50',changed,events,origin)
+        self.assertEqual(first,second)
+        pd.testing.assert_frame_equal(a,b)
+        # Before the step starts (the March 2025 holdout origin) nothing moves.
+        c=frame.copy()
+        self.assertEqual(apply_steps(c,'P50',history,events,'2025-03'),[])
+        pd.testing.assert_frame_equal(c,frame)
+
     def test_ev_adjustment_ignores_future_demand(self):
         from ev_adjustment import adjust
         p=self.panel

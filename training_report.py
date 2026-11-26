@@ -151,6 +151,17 @@ def summarize(build, settings, audit):
                 f"{a['months'][0]} to {a['months'][-1]}) caps those {a['rows']} rows at {a['ratio']:.0%} of each series' pre-event forecast level. "
                 'The ratio comes from completed disruptions before the forecast origin (the Nexon Motor Group strike in Europe, October–November 2023). '
                 'No such event falls in either historical evaluation window, so this component is not backtested.']
+    from event_adjustment import steps
+    recorded=[a for a in settings.get('event_adjustments',{}).get('2026-10',[]) if a.get('kind')=='step']
+    for customer,region,start,event_id in steps(events):
+        if start>'2026-10':
+            continue
+        done=[a for a in recorded if a['event']==event_id]
+        lines+=['',f"{event_id} records a permanent capacity increase for {customer} in {region} from {start}. Trailing-median features mix months "
+                'before and after such a step, so the forecast for that customer-region is raised to the level of its last twelve post-step months '
+                '(first twelve forecast months against the last twelve observed, so seasonality cancels)'
+                +(f": a factor of {done[0]['factor']:.3f} on {done[0]['rows']:,} rows" if done else '')
+                +'. The step began after the March 2025 holdout origin, so this component is not backtested.']
     lines+=['',f"Multiplier {settings['multiplier']:.2f}. Final method **{manifest['selected_model']}**. "
             f"Interval coverage was {manifest['coverage_80']:.2%}. "
             'The nominal P10–P90 interval covers 80% of outcomes under calibration.','',

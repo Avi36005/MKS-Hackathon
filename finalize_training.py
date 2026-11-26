@@ -29,7 +29,7 @@ def event_only_change(newbuild):
     Such a change cannot be scored on the holdout (no disruption falls inside it), so an
     exact holdout tie is the strongest evidence available that nothing else moved.
     """
-    from event_adjustment import disruptions
+    from event_adjustment import disruptions, steps
     current=(ROOT/'outputs').resolve()
     keys=['Date','SKU_ID','Region']
     old_hold=pd.read_parquet(current/'holdout.parquet')[keys+['Forecast']]
@@ -48,6 +48,9 @@ def event_only_change(newbuild):
     events=pd.read_csv(newbuild/'events_calendar.csv',keep_default_na=False)
     for customer,region,months,_ in disruptions(events):
         covered|=final.Customer_Name.eq(customer)&final.Region.eq(region)&final.Date.isin(months)
+    # A permanent capacity step that began before the final origin covers every row of its customer-region.
+    for customer,region,start,_ in steps(events):
+        covered|=final.Customer_Name.eq(customer)&final.Region.eq(region)
     return bool(covered[changed.to_numpy()].all())
 
 

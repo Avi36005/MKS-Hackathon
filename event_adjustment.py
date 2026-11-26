@@ -42,10 +42,54 @@ def analog_ratio(history, events, origin):
     return float(np.mean(ratios)) if ratios else None
 
 
-def apply(frame, column, history, events, origin):
-    """Cap forecasts in future disruption months at ratio x the series' pre-event level."""
-    ratio = analog_ratio(history, events, origin)
+STEP = r'permanent|capacity increase'
+
+
+def steps(events):
+    """Open-ended customer capacity events: (customer, region, start month, event id)."""
+    e = events[events.Scope_Type.eq('Customer') & events.End_Date.eq('')
+               & events.Description.str.contains(STEP, case=False, regex=True)]
+    return [(*[part.strip() for part in row.Scope_Value.split('|')], str(row.Start_Date)[:7], row.Event_ID)
+            for row in e.itertuples()]
+
+
+def apply_steps(frame, column, history, events, origin, min_months=6, cap=1.5):
+    """Lift a customer-region's forecast to the level it has run at since a permanent capacity step.
+
+    Trailing-median features mix months before and after the step, so the models understate the new
+    level. The comparison uses whole years where possible (the last twelve post-step months against
+    the first twelve forecast months), so seasonality cancels. The start month itself is skipped as
+    partial, and the factor only raises forecasts, as the event describes an increase.
+    """
     applied = []
+    for customer, region, start, event_id in steps(events):
+        if start > origin:
+            continue
+        post = [str(p) for p in pd.period_range(pd.Period(start, freq='M')+1, pd.Period(origin, freq='M'), freq='M')][-12:]
+        if len(post) < min_months:
+            continue
+        hit = frame.Customer_Name.eq(customer) & frame.Region.eq(region)
+        if not hit.any():
+            continue
+        keys = frame.loc[hit, ['SKU_ID', 'Region']].drop_duplicates()
+        past = history.merge(keys, on=['SKU_ID', 'Region'])
+        actual = past.loc[past.Date.isin(post), 'Demand'].sum()/len(post)
+        first = sorted(frame.loc[hit, 'Date'].unique())[:len(post)]
+        planned = frame.loc[hit & frame.Date.isin(first), column].sum()/len(first)
+        if not (planned > 0 and actual > planned):
+            continue
+        factor = float(min(actual/planned, cap))
+        frame.loc[hit, column] = np.rint(frame.loc[hit, column]*factor).astype(int)
+        applied.append({'event': event_id, 'customer': customer, 'region': region, 'kind': 'step',
+                        'post_months': len(post), 'factor': factor, 'rows': int(hit.sum())})
+    return applied
+
+
+def apply(frame, column, history, events, origin):
+    """Cap forecasts in future disruption months at ratio x the series' pre-event level,
+    then lift customer-regions running above their forecast after a permanent capacity step."""
+    applied = apply_steps(frame, column, history, events, origin)
+    ratio = analog_ratio(history, events, origin)
     if ratio is None:
         return applied
     for customer, region, months, event_id in disruptions(events):

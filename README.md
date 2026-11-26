@@ -1,6 +1,6 @@
 # Celeris demand planning control tower
 
-The forecast covers 58,219 combinations of delivery month, SKU and region from November 2026 through May 2028. The submitted point plan totals **2,641,079 units**. Each row predicts unconstrained customer demand under the competition’s supply assumption.
+The forecast covers 58,219 combinations of delivery month, SKU and region from November 2026 through May 2028. The submitted point plan totals **2,646,301 units**. Each row predicts unconstrained customer demand under the competition’s supply assumption.
 
 ## Run locally
 
@@ -81,7 +81,7 @@ The final method is **Direct ensemble**. The final forecast uses all available h
 - **Review North American retooling with the account owner.** The P50 plan assigns 1,076 units to Orion Driveline in North America across July and August 2027. Event EV-062 identifies a planned shutdown but supplies no reduction percentage, so the plan applies the drop seen in a completed analog disruption. The lifecycle & events view lists the units in the event's scope for review.
 - **Separate lost orders from deferred deliveries.** The historical ledger records 81,827 lost units. Semiconductor allocation accounts for 55,137 of them. A planner using shipments alone would miss that demand and could count subsequent backorder shipments as new orders.
 - **Prioritize regional forecast review.** Middle East & Africa has the largest held-out regional WAPE at 33.67%, compared with 27.12% overall. The forecast view supports drilling into individual horizons, customers and SKUs before committing inventory.
-- **Review capacity for Brake & Safety Systems.** Its 502,323 units make it the largest family in the plan. The exceptions view ranks individual SKU-region months by P90 minus P50 for capacity discussions. Order quantities would also require inventory position, lead time and service-level inputs.
+- **Review capacity for Brake & Safety Systems.** Its 503,535 units make it the largest family in the plan. The exceptions view ranks individual SKU-region months by P90 minus P50 for capacity discussions. Order quantities would also require inventory position, lead time and service-level inputs.
 
 ## Dashboard and safeguards
 

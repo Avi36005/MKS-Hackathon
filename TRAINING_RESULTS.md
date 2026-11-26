@@ -37,6 +37,8 @@ A cadence-rate member is blended in at 50% weight before the order filter. Custo
 
 Customer disruption events in the forecast window are applied from events_calendar.csv. EV-062 (Orion Driveline, North America, 2027-07 to 2027-08) caps those 124 rows at 22% of each series' pre-event forecast level. The ratio comes from completed disruptions before the forecast origin (the Nexon Motor Group strike in Europe, October–November 2023). No such event falls in either historical evaluation window, so this component is not backtested.
 
+EV-052 records a permanent capacity increase for Helios Auto Parts in India from 2025-09. Trailing-median features mix months before and after such a step, so the forecast for that customer-region is raised to the level of its last twelve post-step months (first twelve forecast months against the last twelve observed, so seasonality cancels). The step began after the March 2025 holdout origin, so this component is not backtested.
+
 Multiplier 0.98. Final method **Direct ensemble**. Interval coverage was 84.53%. The nominal P10–P90 interval covers 80% of outcomes under calibration.
 
 ## Additional evaluation
