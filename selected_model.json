@@ -262,10 +262,10 @@
     ],
     "development_wape": {
       "before": 0.29425,
-      "after": 0.29261,
+      "after": 0.29146,
       "folds": [
-        0.3059,
-        0.2793
+        0.304,
+        0.279
       ]
     },
     "alpha_scan": {
@@ -274,6 +274,12 @@
       "0.75": 0.29384,
       "1.0": 0.297
     },
-    "note": "Found by reviewing holdout errors (EV bias +42%); strength chosen on development windows only."
+    "note": "Found by reviewing holdout errors (EV bias +42%); strength chosen on development windows only.",
+    "min_age": 6,
+    "scope_scan": {
+      "mature only (24m+)": 0.29261,
+      "12m+": 0.29173,
+      "6m+": 0.29146
+    }
   }
 }
