@@ -190,7 +190,8 @@ def summarize(build, settings, audit):
     if settings.get('ev_adjustment'):
         e=settings['ev_adjustment']
         evaluation+=['',f"EV parts are then moved {e['alpha']:.0%} of the way towards a class level that follows the supplied EV adoption index "
-                     "(sensitivity of log demand to the index estimated within mature EV series before each cutoff). "
+                     "(sensitivity of log demand to the index estimated within mature EV series before each cutoff"
+                     +(f"; the same factor also moves EV series launched at least {e['min_age']} months earlier" if 'min_age' in e else '')+"). "
                      "The direct models only see trailing growth, so they under-forecast EV parts while the index climbed and over-forecast them "
                      "after it flattened in 2025. On the development windows this moved mean WAPE from "
                      f"{e['development_wape']['before']:.2%} to {e['development_wape']['after']:.2%}; the strength was chosen there. "
