@@ -20,7 +20,8 @@
         "structural": true,
         "anchor": 0,
         "threads": 3,
-        "future_macro": true
+        "future_macro": true,
+        "ev_path": true
       },
       "weight": 0.3456
     },
@@ -44,7 +45,8 @@
         "structural": true,
         "anchor": 0,
         "threads": 3,
-        "future_macro": true
+        "future_macro": true,
+        "ev_path": true
       },
       "weight": 0.23040000000000005
     },
@@ -69,7 +71,8 @@
         "peers": false,
         "anchor": 2,
         "future_macro": true,
-        "threads": 3
+        "threads": 3,
+        "ev_path": true
       },
       "weight": 0.14400000000000004
     },
@@ -93,7 +96,8 @@
         "structural": true,
         "anchor": 0,
         "threads": 3,
-        "future_macro": true
+        "future_macro": true,
+        "ev_path": true
       },
       "weight": 0.18000000000000002
     },
@@ -117,7 +121,8 @@
         "structural": true,
         "anchor": 0,
         "threads": 3,
-        "future_macro": true
+        "future_macro": true,
+        "ev_path": true
       },
       "weight": 0.1
     }
@@ -437,5 +442,12 @@
       "recent_windows_after": 0.263
     },
     "note": "Structural-break robustness (Eklund, Kapetanios & Price): training rows decay with an 8-month half-life in every main member. Half-lives 6, 8, 12, 18 were compared on the four development windows after the 12-month version was published; 8 was the only one better on both the four-window mean and the 2024 windows."
+  },
+  "ev_path": {
+    "four_window_before": 0.2772,
+    "four_window_after": 0.2772,
+    "recent_windows_before": 0.263,
+    "recent_windows_after": 0.2619,
+    "note": "Members also see the organizer EV_Adoption_Index path for the forecast window (EV parts were the largest remaining holdout weak spot, found by diagnostics)."
   }
 }

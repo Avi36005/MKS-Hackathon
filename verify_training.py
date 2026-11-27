@@ -101,6 +101,20 @@ class TemporalChecks(unittest.TestCase):
             p.y[origin:]=save
         self.assertTrue(all(np.isfinite(b).all() for b in before))
 
+    def test_ev_path_features_use_only_the_organizer_macro_path(self):
+        from macro_features import ev_path_features
+        p=self.panel
+        origin=60
+        before=ev_path_features(p,origin).copy()
+        save=p.y[origin:].copy()
+        try:
+            p.y[origin:]=98765
+            np.testing.assert_array_equal(before,ev_path_features(p,origin))
+        finally:
+            p.y[origin:]=save
+        self.assertTrue(np.isfinite(before).all())
+        self.assertEqual(before.shape[:2],(19,len(p.series)))
+
     def test_ev_adjustment_ignores_future_demand(self):
         from ev_adjustment import adjust
         p=self.panel

@@ -28,3 +28,19 @@ def future_macro_features(panel, origin):
     if not np.isfinite(block).all():
         raise ValueError('Missing macro values for a forecast window')
     return np.broadcast_to(block[:, None, :], (H, len(panel.series), block.shape[-1])).astype('float32')
+
+
+def ev_path_features(panel, origin):
+    """Organizer EV_Adoption_Index path relative to the three months before the origin, plus
+    its momentum before the origin. Lets the trees tie EV-part demand to adoption instead of
+    extrapolating past growth."""
+    x = panel.macro[:, panel.macro_names.index('EV_Adoption_Index')]
+    steps = origin + np.arange(H)
+    reference = x[origin-3:origin].mean()
+    columns = [x[steps]-reference, (x[steps]-reference)/max(reference, 1e-6),
+               np.full(H, x[origin-1]-x[max(0, origin-13)]),
+               np.full(H, x[steps].mean()-reference)]
+    block = np.stack(columns, axis=-1)
+    if not np.isfinite(block).all():
+        raise ValueError('Missing EV index values for a forecast window')
+    return np.broadcast_to(block[:, None, :], (H, len(panel.series), block.shape[-1])).astype('float32')

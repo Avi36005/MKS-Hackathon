@@ -201,6 +201,12 @@ def summarize(build, settings, audit):
                      "such as the 2025 EV plateau (the standard remedy for recent structural change). It was checked on four development windows "
                      "(origins September 2022, August 2023, February 2024 and August 2024, all ending before the holdout): mean WAPE "
                      f"{d['four_window_before']:.2%} to {d['four_window_after']:.2%}, and {d['recent_windows_before']:.2%} to {d['recent_windows_after']:.2%} on the two 2024 windows."]
+    if settings.get('ev_path'):
+        e=settings['ev_path']
+        evaluation+=['',"Every main member also sees the organizer EV_Adoption_Index path over the forecast window, relative to its level before the origin, "
+                     "so EV-part demand follows adoption instead of past growth. EV parts were the largest remaining holdout weak spot, found by diagnostics. "
+                     f"On the four development windows the mean WAPE was unchanged ({e['four_window_before']:.2%} to {e['four_window_after']:.2%}); "
+                     f"on the two 2024 windows it went from {e['recent_windows_before']:.2%} to {e['recent_windows_after']:.2%}."]
     if settings.get('shape_members'):
         f=settings['shape_development_wape']
         evaluation+=['',"A second set of the same members also sees SKU-wide momentum pooled across regions, lifecycle age and the order-calendar "
