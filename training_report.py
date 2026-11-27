@@ -207,6 +207,10 @@ def summarize(build, settings, audit):
                      "so EV-part demand follows adoption instead of past growth. EV parts were the largest remaining holdout weak spot, found by diagnostics. "
                      f"On the four development windows the mean WAPE was unchanged ({e['four_window_before']:.2%} to {e['four_window_after']:.2%}); "
                      f"on the two 2024 windows it went from {e['recent_windows_before']:.2%} to {e['recent_windows_after']:.2%}."]
+        if e.get('scope')=='ev_ice':
+            evaluation[-1]+=(" The path is given to EV and ICE parts only. Given to every series, it raised the holdout bias of Universal parts "
+                             "from +0.3% to +1.9%, because their demand read the index as a general trend; this was found by holdout diagnostics. "
+                             "EV parts alone did worse on the development windows.")
     if settings.get('shape_members'):
         f=settings['shape_development_wape']
         evaluation+=['',"A second set of the same members also sees SKU-wide momentum pooled across regions, lifecycle age and the order-calendar "

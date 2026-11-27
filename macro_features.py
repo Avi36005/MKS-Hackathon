@@ -30,10 +30,11 @@ def future_macro_features(panel, origin):
     return np.broadcast_to(block[:, None, :], (H, len(panel.series), block.shape[-1])).astype('float32')
 
 
-def ev_path_features(panel, origin):
+def ev_path_features(panel, origin, scope=True):
     """Organizer EV_Adoption_Index path relative to the three months before the origin, plus
     its momentum before the origin. Lets the trees tie EV-part demand to adoption instead of
-    extrapolating past growth."""
+    extrapolating past growth. scope 'ev' or 'ev_ice' zeroes the block for other powertrain
+    applications, so Universal parts do not read the index as a general trend."""
     x = panel.macro[:, panel.macro_names.index('EV_Adoption_Index')]
     steps = origin + np.arange(H)
     reference = x[origin-3:origin].mean()
@@ -43,4 +44,9 @@ def ev_path_features(panel, origin):
     block = np.stack(columns, axis=-1)
     if not np.isfinite(block).all():
         raise ValueError('Missing EV index values for a forecast window')
-    return np.broadcast_to(block[:, None, :], (H, len(panel.series), block.shape[-1])).astype('float32')
+    out = np.broadcast_to(block[:, None, :], (H, len(panel.series), block.shape[-1])).astype('float32')
+    if scope in ('ev', 'ev_ice'):
+        keep = {'ev': ['EV'], 'ev_ice': ['EV', 'ICE']}[scope]
+        use = panel.meta.Powertrain_Application.isin(keep).to_numpy()
+        out = np.where(use[None, :, None], out, 0).astype('float32')
+    return out

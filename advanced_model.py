@@ -144,7 +144,7 @@ def model_features(panel, origin, config):
         blocks.append(future_macro_features(panel, origin))
     if config.get('ev_path'):
         from macro_features import ev_path_features
-        blocks.append(ev_path_features(panel, origin))
+        blocks.append(ev_path_features(panel, origin, config['ev_path']))
     if config.get('peers'):
         from structural_features import peer_features
         blocks.append(peer_features(panel,origin,base))

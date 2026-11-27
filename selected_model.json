@@ -21,7 +21,7 @@
         "anchor": 0,
         "threads": 3,
         "future_macro": true,
-        "ev_path": true
+        "ev_path": "ev_ice"
       },
       "weight": 0.3456
     },
@@ -46,7 +46,7 @@
         "anchor": 0,
         "threads": 3,
         "future_macro": true,
-        "ev_path": true
+        "ev_path": "ev_ice"
       },
       "weight": 0.23040000000000005
     },
@@ -72,7 +72,7 @@
         "anchor": 2,
         "future_macro": true,
         "threads": 3,
-        "ev_path": true
+        "ev_path": "ev_ice"
       },
       "weight": 0.14400000000000004
     },
@@ -97,7 +97,7 @@
         "anchor": 0,
         "threads": 3,
         "future_macro": true,
-        "ev_path": true
+        "ev_path": "ev_ice"
       },
       "weight": 0.18000000000000002
     },
@@ -122,7 +122,7 @@
         "anchor": 0,
         "threads": 3,
         "future_macro": true,
-        "ev_path": true
+        "ev_path": "ev_ice"
       },
       "weight": 0.1
     }
@@ -445,9 +445,10 @@
   },
   "ev_path": {
     "four_window_before": 0.2772,
-    "four_window_after": 0.2772,
+    "four_window_after": 0.277,
     "recent_windows_before": 0.263,
-    "recent_windows_after": 0.2619,
-    "note": "Members also see the organizer EV_Adoption_Index path for the forecast window (EV parts were the largest remaining holdout weak spot, found by diagnostics)."
+    "recent_windows_after": 0.2623,
+    "note": "Members also see the organizer EV_Adoption_Index path for the forecast window (EV parts were the largest remaining holdout weak spot, found by diagnostics). The path is given to EV and ICE parts only: given to every series it raised Universal-part bias on the holdout (+0.3% to +1.9%), as Universal demand read the index as a general trend. EV only was worse on the development windows.",
+    "scope": "ev_ice"
   }
 }

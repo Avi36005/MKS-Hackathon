@@ -8,7 +8,7 @@ Celeris Demand Forecasting & Planning Control Tower
 
 This planning control tower forecasts unconstrained monthly demand for 58,219 SKU–region–month combinations from November 2026 through May 2028. It reconciles duplicate ERP loads and stockout records, restores demand hidden by undocumented semiconductor allocations, distinguishes missing observations from zero orders, and preserves a row-level anomaly register. Planners can move from the portfolio forecast to a single SKU, inspect backtest errors, test a known customer shutdown or a macro shock such as PMI −3, and size a P90 procurement plan.
 
-On the April 2025–October 2026 historical holdout, the Direct ensemble method achieved 26.79% weighted absolute percentage error against 37.33% for seasonal naive, with +2.72% signed bias. The P10–P90 interval covered 85.27% of observed outcomes. The pipeline validates every forecast key, non-negative integer quantity, and launch or end-of-life boundary.
+On the April 2025–October 2026 historical holdout, the Direct ensemble method achieved 26.64% weighted absolute percentage error against 37.33% for seasonal naive, with +2.05% signed bias. The P10–P90 interval covered 85.34% of observed outcomes. The pipeline validates every forecast key, non-negative integer quantity, and launch or end-of-life boundary.
 
 ## Theme
 

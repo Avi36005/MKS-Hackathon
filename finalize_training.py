@@ -54,7 +54,7 @@ def event_only_change(newbuild):
     return bool(covered[changed.to_numpy()].all())
 
 
-def main(wait=False):
+def main(wait=False, resume=False):
     elapsed=json.loads((SESSION/'session.json').read_text())
     while time.time()<elapsed['end_epoch']:
         if not wait:
@@ -86,17 +86,27 @@ def main(wait=False):
     print('Frozen model selection',settings,flush=True)
     staging=SESSION/'candidate-project'
     staging.mkdir(exist_ok=True)
-    for name in set(SOURCE+['verify_training.py','training_report.py']):
-        (staging/name).parent.mkdir(parents=True,exist_ok=True)
-        shutil.copy2(ROOT/name,staging/name)
-    (staging/'selected_model.json').write_text(json.dumps(settings,indent=2))
-    archive=next(ROOT.glob('student_data*.zip'))
-    if not (staging/archive.name).exists():
-        os.link(archive,staging/archive.name)
-    # No public network action is performed anywhere in this workflow.
-    run_script(staging,'run.py')
-    for script in ['verify.py','verify_training.py']:
-        run_script(staging,script)
+    if resume:
+        # Reuse a staged build whose run and tests already passed; only the remaining checks repeat.
+        same=json.loads((staging/'selected_model.json').read_text())==settings
+        same&=all((staging/n).read_bytes()==(ROOT/n).read_bytes() for n in set(SOURCE+['verify_training.py','training_report.py'])
+                  if n not in ('check_dashboard.py','finalize_training.py'))
+        if not same or not (staging/'outputs'/'manifest.json').exists():
+            raise RuntimeError('Staged build does not match the frozen selection and sources; run without --resume.')
+        for n in ('check_dashboard.py','finalize_training.py'):
+            shutil.copy2(ROOT/n,staging/n)
+    else:
+        for name in set(SOURCE+['verify_training.py','training_report.py']):
+            (staging/name).parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(ROOT/name,staging/name)
+        (staging/'selected_model.json').write_text(json.dumps(settings,indent=2))
+        archive=next(ROOT.glob('student_data*.zip'))
+        if not (staging/archive.name).exists():
+            os.link(archive,staging/archive.name)
+        # No public network action is performed anywhere in this workflow.
+        run_script(staging,'run.py')
+        for script in ['verify.py','verify_training.py']:
+            run_script(staging,script)
     run_script(staging,'check_dashboard.py')
     newbuild=(staging/'outputs').resolve()
     original=(ROOT/(SESSION/'original-build.txt').read_text().strip()).resolve()
@@ -150,4 +160,6 @@ def main(wait=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--wait',action='store_true')
-    main(parser.parse_args().wait)
+    parser.add_argument('--resume',action='store_true',help='reuse the verified staged build after a failed late check')
+    args=parser.parse_args()
+    main(args.wait,args.resume)

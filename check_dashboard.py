@@ -202,14 +202,21 @@ class DashboardChecks(unittest.TestCase):
             targets += [f'{page}#{v}?{query}' for v in ['overview', 'explorer', 'anomalies', 'forecast', 'lifecycle']]
 
         def load(url):
-            with tempfile.TemporaryDirectory() as profile:
-                run = subprocess.run([binary, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-                                      f'--user-data-dir={profile}', '--virtual-time-budget=20000', '--dump-dom', url],
-                                     capture_output=True, text=True, timeout=120)
-            body = re.search(r'<body[^>]*>', run.stdout)
-            return url, body.group(0) if body else run.stdout[-500:] + run.stderr[-500:]
+            # A busy machine can stall a headless start; retry a timed-out launch, never a rendered failure.
+            for attempt in range(3):
+                with tempfile.TemporaryDirectory() as profile:
+                    try:
+                        run = subprocess.run([binary, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
+                                              f'--user-data-dir={profile}', '--virtual-time-budget=20000', '--dump-dom', url],
+                                             capture_output=True, text=True, timeout=180)
+                    except subprocess.TimeoutExpired:
+                        continue
+                body = re.search(r'<body[^>]*>', run.stdout)
+                if body or attempt == 2:
+                    return url, body.group(0) if body else run.stdout[-500:] + run.stderr[-500:]
+            return url, 'browser launch timed out three times'
 
-        with ThreadPoolExecutor(4) as pool:
+        with ThreadPoolExecutor(2) as pool:
             for url, body in pool.map(load, targets):
                 with self.subTest(url=url.split('#', 1)[1]):
                     self.assertIn('data-status="ok"', body, body)
