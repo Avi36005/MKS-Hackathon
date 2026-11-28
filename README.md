@@ -17,36 +17,46 @@ Held-out backtest: forecast made from March 2025, scored on April 2025 – Octob
 | P10–P90 interval coverage | 85.34% |
 | Best simple baseline (seasonal naive) | 37.33% WAPE |
 
-Every modelling choice was made on earlier development windows. The holdout is used only by the promotion gate in `finalize_training.py`, and any holdout-informed step is disclosed below.
+Every modelling choice was made on earlier development windows. The holdout is used only by the promotion gate in `training/finalize_training.py`, and any holdout-informed step is disclosed below.
 
 Submission checks: 58,219 rows in the original test order, non-negative integers, no blanks or duplicate keys, no forecasts before launch or after end-of-life.
 
 ## How it works
 
-1. **Clean**: `cleaning.py` reconciles ERP revisions, prices, units and stockouts into one monthly requested-demand target (details below).
-2. **Forecast**: a direct 19-month ensemble of 5 LightGBM models (`advanced_model.py`, `ensemble_forecast.py`) trained with recency weighting, organizer macro and EV-adoption paths and lifecycle features.
-3. **Adjust**: macro adjustment (`macro_adjustment.py`) → order cadence (`cadence_model.py`) → order-probability filter (`order_filter.py`) → EV-adoption adjustment (`ev_adjustment.py`) → level-neutral shape members → calendar events (`event_adjustment.py`).
-4. **Guard**: `guardrails.py` applies hard limits and out-of-distribution flags before a build is published.
-5. **Explain**: `dashboard.py` and `figures.py` export the build to the static dashboard in `dashboard/`.
+1. **Clean**: `src/cleaning.py` reconciles ERP revisions, prices, units and stockouts into one monthly requested-demand target (details below).
+2. **Forecast**: a direct 19-month ensemble of 5 LightGBM models (`src/advanced_model.py`, `src/ensemble_forecast.py`) trained with recency weighting, organizer macro and EV-adoption paths and lifecycle features.
+3. **Adjust**: macro adjustment (`src/macro_adjustment.py`) → order cadence (`src/cadence_model.py`) → order-probability filter (`src/order_filter.py`) → EV-adoption adjustment (`src/ev_adjustment.py`) → level-neutral shape members → calendar events (`src/event_adjustment.py`).
+4. **Guard**: `src/guardrails.py` applies hard limits and out-of-distribution flags before a build is published.
+5. **Explain**: `src/dashboard.py` and `src/figures.py` export the build to the static dashboard in `dashboard/`.
 
-Benchmarks scored on the same holdout: recent mean, seasonal naive, Croston SBA, TSB, the cadence model and pooled ridge (`forecasting.py`).
+Benchmarks scored on the same holdout: recent mean, seasonal naive, Croston SBA, TSB, the cadence model and pooled ridge (`src/forecasting.py`).
 
 ## Project layout
 
-| Path | Purpose |
-|---|---|
-| `run.py` | One command: clean → train → forecast → guardrails → publish → dashboard |
-| `cleaning.py` | Data repair and target construction |
-| `forecasting.py`, `advanced_model.py`, `ensemble_forecast.py` | Baselines, LightGBM members, ensemble |
-| `*_adjustment.py`, `order_filter.py`, `cadence_model.py` | Post-model adjustment steps |
-| `select_models.py`, `train_*.py`, `finalize_training.py` | Model search on development windows and the holdout promotion gate |
-| `guardrails.py` | Hard limits and review flags |
-| `dashboard.py`, `figures.py`, `dashboard/` | Static planner dashboard and analysis charts |
-| `verify.py`, `verify_training.py`, `check_dashboard.py` | Test suites |
-| `selected_model.json` | Exact selected model settings |
-| `docs/` | Training results, problem statement, submission form text |
-| `data/` | Original organizer dataset archive (read directly by `run.py`) |
-| `outputs/` | Link to the published build (forecast, scores, manifest) |
+```
+run.py                 one command: clean → train → forecast → guardrails → publish → dashboard
+requirements.txt       pinned dependencies
+selected_model.json    exact settings of the selected model
+src/                   pipeline
+  cleaning.py            data repair and target construction
+  forecasting.py         baselines (recent mean, seasonal naive, Croston SBA, TSB) and backtest
+  advanced_model.py      direct 19-month LightGBM members
+  structural_features.py, macro_features.py, lifecycle_features.py   feature blocks
+  ensemble_forecast.py   ensemble and post-model pipeline
+  macro_adjustment.py, cadence_model.py, order_filter.py,
+  ev_adjustment.py, event_adjustment.py                              adjustment steps
+  econometric_model.py, neural_model.py   other model families from the search
+  guardrails.py          hard limits and review flags
+  dashboard.py, figures.py   export to the static dashboard and analysis charts
+training/              model search on development windows and the holdout promotion gate
+  train_session.py, select_models.py, train_*.py, finalize_training.py,
+  training_report.py, submission_packet.py
+tests/                 verify.py, verify_training.py, check_dashboard.py (+ browser UI script)
+dashboard/             static planner dashboard (index.html, app.js, model.js, style.css)
+data/                  original organizer dataset archive (read directly by run.py)
+docs/                  training results, problem statement, submission form text
+outputs/               link to the published build (forecast, scores, manifest)
+```
 
 ## Run locally
 
@@ -67,13 +77,13 @@ python run.py
 Validate the published build and its dashboard, then open the dashboard.
 
 ```sh
-python verify.py            # data, submission and metric checks
-python verify_training.py   # no-leakage checks after the forecast origin
-python check_dashboard.py   # dashboard export and browser checks
+python tests/verify.py            # data, submission and metric checks
+python tests/verify_training.py   # no-leakage checks after the forecast origin
+python tests/check_dashboard.py   # dashboard export and browser checks
 open dashboard/index.html        # or double-click it; Linux: xdg-open, Windows: start
 ```
 
-A successful run updates the `outputs` link atomically and refreshes the dashboard data. Each build has its own directory under `runs`. The source ZIP stays untouched. All model fitting runs locally, and the dashboard is a static page that works offline with no server. To refresh only the dashboard after a build, run `python dashboard.py`.
+A successful run updates the `outputs` link atomically and refreshes the dashboard data. Each build has its own directory under `runs`. The source ZIP stays untouched. All model fitting runs locally, and the dashboard is a static page that works offline with no server. To refresh only the dashboard after a build, run `python src/dashboard.py`.
 
 ## Files for the reviewer
 
@@ -142,22 +152,22 @@ The final method is **Direct ensemble**. The final forecast uses all available h
 
 ## Dashboard and safeguards
 
-The dashboard is one static HTML page (`dashboard/index.html`) in a black-and-white theme. `dashboard.py` exports the published pipeline outputs into `dashboard/data.js`; every number on the page is computed from that file in the browser, and none is typed in by hand. The page has two parts that share five filters (family, SKU, region, channel and customer), and the filters are kept in the page address, so a filtered view can be bookmarked. The training-data part uses the cleaned 2019-01 → 2026-10 history, with stockout months restored to requested units; the prediction part uses the 2026-11 → 2028-05 plan with P10/P50/P90 ranges. Wherever both appear, history and forecast share one timeline, with the forecast window shaded and the forecast line dashed.
+The dashboard is one static HTML page (`dashboard/index.html`) in a black-and-white theme. `src/dashboard.py` exports the published pipeline outputs into `dashboard/data.js`; every number on the page is computed from that file in the browser, and none is typed in by hand. The page has two parts that share five filters (family, SKU, region, channel and customer), and the filters are kept in the page address, so a filtered view can be bookmarked. The training-data part uses the cleaned 2019-01 → 2026-10 history, with stockout months restored to requested units; the prediction part uses the 2026-11 → 2028-05 plan with P10/P50/P90 ranges. Wherever both appear, history and forecast share one timeline, with the forecast window shaded and the forecast line dashed.
 
-The five required views are the executive overview (units and revenue trend into the forecast, mix by family, region and channel, the headline 19-month plan and findings computed for the current selection), data health (issues by file and type, rows affected, before and after cleaning), the demand explorer (a clickable family → SKU → region → customer drill-down with seasonality, zero months, ordering patterns and lifecycle), the anomaly monitor (flags on the time series with type, reason and action) and forecast & accuracy (forecast against history and backtest WAPE and bias by family, region, channel and horizon). Seven optional views cover macro lead/lag correlations with the powertrain mix, stockouts and lost sales, a macro what-if (for example PMI −3), a P90 procurement plan, lifecycle and calendar events, planner exceptions and CSV downloads. Every chart also has a table view. An analysis page adds eleven statistical charts drawn with matplotlib and seaborn (`figures.py`), each with a takeaway computed from the same outputs: history into forecast by family, EV-part demand against the EV adoption index, backtest error by family and horizon, forecast against actual by series, P10–P90 calibration by horizon, seasonality by year and month, Syntetos–Boylan demand patterns, lost units by family and quarter, demand restored from stockouts, order size by family, and the anomaly register by type and year. These charts cover all series and are not filtered.
+The five required views are the executive overview (units and revenue trend into the forecast, mix by family, region and channel, the headline 19-month plan and findings computed for the current selection), data health (issues by file and type, rows affected, before and after cleaning), the demand explorer (a clickable family → SKU → region → customer drill-down with seasonality, zero months, ordering patterns and lifecycle), the anomaly monitor (flags on the time series with type, reason and action) and forecast & accuracy (forecast against history and backtest WAPE and bias by family, region, channel and horizon). Seven optional views cover macro lead/lag correlations with the powertrain mix, stockouts and lost sales, a macro what-if (for example PMI −3), a P90 procurement plan, lifecycle and calendar events, planner exceptions and CSV downloads. Every chart also has a table view. An analysis page adds eleven statistical charts drawn with matplotlib and seaborn (`src/figures.py`), each with a takeaway computed from the same outputs: history into forecast by family, EV-part demand against the EV adoption index, backtest error by family and horizon, forecast against actual by series, P10–P90 calibration by horizon, seasonality by year and month, Syntetos–Boylan demand patterns, lost units by family and quarter, demand restored from stockouts, order size by family, and the anomaly register by type and year. These charts cover all series and are not filtered.
 
 For one SKU–region the forecast band is the model's own P10–P90. Row-level quantiles do not add up, so for aggregates the band scales the P50 by the 10th and 90th percentiles of monthly actual ÷ forecast in the backtest for the same selection.
 
-`check_dashboard.py` regenerates the dashboard data and checks the export against the pipeline files and manifest. It runs the page's own calculations in Node and compares them with pandas for several filter selections, including the published WAPE, bias, coverage and method scores. It opens every view in headless Chrome, including filtered and no-history selections, and uses `check_dashboard_ui.js` to click through filters, drill-down, toggles, sliders and CSV downloads. Any browser console error fails the check. The browser checks are skipped with a message when Node.js or Chrome is not installed.
+`tests/check_dashboard.py` regenerates the dashboard data and checks the export against the pipeline files and manifest. It runs the page's own calculations in Node and compares them with pandas for several filter selections, including the published WAPE, bias, coverage and method scores. It opens every view in headless Chrome, including filtered and no-history selections, and uses `tests/check_dashboard_ui.js` to click through filters, drill-down, toggles, sliders and CSV downloads. Any browser console error fails the check. The browser checks are skipped with a message when Node.js or Chrome is not installed.
 
-Run-time checks reject ambiguous tied ERP revisions, duplicate reference keys, unbalanced stockout accounting, malformed horizons, nonfinite predictions, invalid lifecycle outputs, inconsistent quantiles, and submission-key drift. Independent tests reread the original organizer files, verify ledger and carryover accounting, check a known price-unit regression, and recompute the reported validation metrics. `verify_training.py` overwrites demand after a forecast origin and confirms that the features, training labels, macro adjustment and order-probability filter do not change. Dashboard tests exercise each view, shared filters, a single-series forecast, and a planned launch with no history.
+Run-time checks reject ambiguous tied ERP revisions, duplicate reference keys, unbalanced stockout accounting, malformed horizons, nonfinite predictions, invalid lifecycle outputs, inconsistent quantiles, and submission-key drift. Independent tests reread the original organizer files, verify ledger and carryover accounting, check a known price-unit regression, and recompute the reported validation metrics. `tests/verify_training.py` overwrites demand after a forecast origin and confirms that the features, training labels, macro adjustment and order-probability filter do not change. Dashboard tests exercise each view, shared filters, a single-series forecast, and a planned launch with no history.
 
 Forecast revenue assumes the last available SKU price plus the announced 2027 and 2028 increases. New items use predecessor or family prices when necessary. The calendar’s qualitative events and statistically unusual orders are review evidence. Coincidence alone does not establish a demand effect.
 
 ## Guardrails
 
-`guardrails.py` runs inside `run.py` after the forecast is built and before the new build is published, so a failing forecast never replaces the current outputs. It has two layers.
+`src/guardrails.py` runs inside `run.py` after the forecast is built and before the new build is published, so a failing forecast never replaces the current outputs. It has two layers.
 
-Hard limits stop the build. No forecast row may exceed five times its series' highest observed month (series with at least 12 months of history). The 19-month total must stay between 70% and 130% of the preceding 19 months of demand, and every product family between 50% and 150% of its own. Forecast-window macro indicators may leave their historical range by at most half that range. `verify.py` shows that each limit rejects a deliberately broken forecast and that a failed limit stops the build before any guardrail file is written.
+Hard limits stop the build. No forecast row may exceed five times its series' highest observed month (series with at least 12 months of history). The 19-month total must stay between 70% and 130% of the preceding 19 months of demand, and every product family between 50% and 150% of its own. Forecast-window macro indicators may leave their historical range by at most half that range. `tests/verify.py` shows that each limit rejects a deliberately broken forecast and that a failed limit stops the build before any guardrail file is written.
 
 Out-of-distribution flags never change the forecast. They mark positive forecast rows whose model inputs fall outside the 0.5–99.5 percentile range of the training rows (review at 6 inputs, severe at 11), forecast rows above 1.5 times the series' highest month, series with under 12 months of history, series whose mean forecast is more than twice or under half their last 12 months (planned end-of-life drops excepted), series with recent orders but an all-zero forecast, and forecast-window macro values outside their history. Flags are listed in `guardrails.csv` and in the dashboard's exceptions view. `guardrails.json` recomputes every flag at the March 2025 holdout origin, using only data available then, and reports the error of the flagged rows against all rows, so a planner can see how much each flag matters.

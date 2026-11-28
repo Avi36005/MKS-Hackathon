@@ -1,4 +1,7 @@
 """Build a versioned output directory and publish it only after validation succeeds."""
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path[:0]=[str(_Path(__file__).resolve().parents[0]/_d) for _d in ('src','training')]
 from pathlib import Path
 import hashlib
 import json

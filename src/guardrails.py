@@ -218,7 +218,7 @@ def evaluate(out, settings):
 
 if __name__ == '__main__':
     import sys
-    root = Path(__file__).resolve().parent
+    root = Path(__file__).resolve().parents[1]
     build = Path(sys.argv[1] if len(sys.argv) > 1 else root/'outputs').resolve()
     settings_file = root/'selected_model.json'
     settings = json.loads(settings_file.read_text()) if settings_file.exists() else None

@@ -1,4 +1,7 @@
 """Run the independent partially pooled order-size and occurrence challenger."""
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path[:0]=[str(_Path(__file__).resolve().parents[1]/_d) for _d in ('src','training')]
 import json
 import time
 import numpy as np

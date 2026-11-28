@@ -6,6 +6,9 @@ extremely randomized splits, path smoothing, training rows from every origin ins
 or a slower learning rate with more trees. Trials reuse the macro feature caches and the journal format of
 train_macro.py, so select_models.py ranks them with every other candidate.
 """
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path[:0]=[str(_Path(__file__).resolve().parents[1]/_d) for _d in ('src','training')]
 import argparse
 import json
 import time

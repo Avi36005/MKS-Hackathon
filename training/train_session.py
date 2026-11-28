@@ -1,4 +1,7 @@
 """Time-boxed model search using only two pre-April-2025 development windows."""
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path[:0]=[str(_Path(__file__).resolve().parents[1]/_d) for _d in ('src','training')]
 import argparse
 from datetime import datetime, timezone
 import json
@@ -11,7 +14,7 @@ import pandas as pd
 
 from advanced_model import DemandPanel, fitted_predict, model_features
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 SESSION = ROOT/'runs'/'training-session'
 DEV = [45, 56]
 

@@ -1,4 +1,7 @@
 """Freeze a completed local search and validate the prospective build before switching outputs."""
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path[:0]=[str(_Path(__file__).resolve().parents[1]/_d) for _d in ('src','training')]
 import argparse
 import json
 import os
@@ -103,14 +106,14 @@ def main(wait=False, resume=False):
     if resume:
         # Reuse a staged build whose run and tests already passed; only the remaining checks repeat.
         same=json.loads((staging/'selected_model.json').read_text())==settings
-        same&=all((staging/n).read_bytes()==(ROOT/n).read_bytes() for n in set(SOURCE+['verify_training.py','training_report.py'])
-                  if n not in ('check_dashboard.py','finalize_training.py'))
+        same&=all((staging/n).read_bytes()==(ROOT/n).read_bytes() for n in set(SOURCE)
+                  if n not in ('tests/check_dashboard.py','training/finalize_training.py'))
         if not same or not (staging/'outputs'/'manifest.json').exists():
             raise RuntimeError('Staged build does not match the frozen selection and sources; run without --resume.')
-        for n in ('check_dashboard.py','finalize_training.py'):
+        for n in ('tests/check_dashboard.py','training/finalize_training.py'):
             shutil.copy2(ROOT/n,staging/n)
     else:
-        for name in set(SOURCE+['verify_training.py','training_report.py']):
+        for name in set(SOURCE):
             (staging/name).parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(ROOT/name,staging/name)
         (staging/'selected_model.json').write_text(json.dumps(settings,indent=2))
@@ -120,9 +123,9 @@ def main(wait=False, resume=False):
             os.link(archive,staging/'data'/archive.name)
         # No public network action is performed anywhere in this workflow.
         run_script(staging,'run.py')
-        for script in ['verify.py','verify_training.py']:
+        for script in ['tests/verify.py','tests/verify_training.py']:
             run_script(staging,script)
-    run_script(staging,'check_dashboard.py')
+    run_script(staging,'tests/check_dashboard.py')
     newbuild=(staging/'outputs').resolve()
     original=(ROOT/(SESSION/'original-build.txt').read_text().strip()).resolve()
     before=pd.read_parquet(original/'holdout.parquet')
@@ -154,7 +157,7 @@ def main(wait=False, resume=False):
         print('Original submission retained',outcome,flush=True)
         return
     # Package and verify inside staging first. Run dashboard tests against this same build.
-    run_script(staging,'submission_packet.py')
+    run_script(staging,'training/submission_packet.py')
     for name in ['selected_model.json','requirements.txt','README.md','docs/TRAINING_RESULTS.md',
                  'docs/HACKEREARTH_SUBMISSION.md','Celeris_Planning_Submission.zip']:
         temp=ROOT/('.training-ready-'+Path(name).name)

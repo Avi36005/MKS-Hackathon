@@ -3,6 +3,9 @@
 Trials reuse the development windows, the original build's history and the journal format of
 train_session.py, so select_models.py ranks them with every other candidate.
 """
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path[:0]=[str(_Path(__file__).resolve().parents[1]/_d) for _d in ('src','training')]
 import argparse
 from datetime import datetime, timezone
 import json

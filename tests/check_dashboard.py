@@ -7,6 +7,9 @@
    and fails on any browser console error.
 Steps 2-4 are skipped with a message when Node or Chrome is not installed.
 """
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path[:0]=[str(_Path(__file__).resolve().parents[1]/_d) for _d in ('src','training')]
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
@@ -23,7 +26,7 @@ import pandas as pd
 
 from dashboard import KEY4, SITE, export
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = (ROOT / 'outputs').resolve()
 VIEWS = ['overview', 'health', 'explorer', 'anomalies', 'stockouts', 'drivers', 'forecast', 'whatif',
          'procurement', 'lifecycle', 'exceptions', 'analysis', 'downloads']
@@ -225,7 +228,7 @@ class DashboardChecks(unittest.TestCase):
         binary, node = chrome(), shutil.which('node')
         if not (binary and node):
             self.skipTest('Chrome and Node.js are needed for the click-through; skipped')
-        run = subprocess.run([node, str(ROOT / 'check_dashboard_ui.js'), binary, (SITE / 'index.html').resolve().as_uri()],
+        run = subprocess.run([node, str(ROOT / 'tests' / 'check_dashboard_ui.js'), binary, (SITE / 'index.html').resolve().as_uri()],
                              capture_output=True, text=True, timeout=300)
         result = json.loads(run.stdout.strip().splitlines()[-1])
         self.assertEqual(result['errors'], [])

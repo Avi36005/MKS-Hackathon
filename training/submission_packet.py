@@ -1,4 +1,7 @@
 """Write the HackerEarth form text and a size-checked source bundle for the current build."""
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path[:0]=[str(_Path(__file__).resolve().parents[1]/_d) for _d in ('src','training')]
 import json
 import os
 from pathlib import Path
@@ -9,11 +12,8 @@ import pandas as pd
 
 from dashboard import SITE, export
 
-ROOT=Path(__file__).resolve().parent
-SOURCE=['README.md','requirements.txt','run.py','forecasting.py','cleaning.py','verify.py',
-        'check_dashboard.py','check_dashboard_ui.js','verify_training.py','dashboard.py','figures.py','dashboard/index.html','dashboard/app.js',
-        'dashboard/model.js','dashboard/style.css','advanced_model.py','structural_features.py',
-        'finalize_training.py','training_report.py','ensemble_forecast.py','econometric_model.py','train_econometric.py','neural_model.py','train_neural.py','select_models.py','train_session.py','submission_packet.py','train_ridge_baseline.py','macro_adjustment.py','macro_features.py','train_macro.py','event_adjustment.py','order_filter.py','train_count.py','train_extra.py','guardrails.py','cadence_model.py','ev_adjustment.py','lifecycle_features.py']
+ROOT=Path(__file__).resolve().parents[1]
+SOURCE=['README.md','requirements.txt','run.py','src/forecasting.py','src/cleaning.py','tests/verify.py','tests/check_dashboard.py','tests/check_dashboard_ui.js','tests/verify_training.py','src/dashboard.py','src/figures.py','dashboard/index.html','dashboard/app.js','dashboard/model.js','dashboard/style.css','src/advanced_model.py','src/structural_features.py','training/finalize_training.py','training/training_report.py','src/ensemble_forecast.py','src/econometric_model.py','training/train_econometric.py','src/neural_model.py','training/train_neural.py','training/select_models.py','training/train_session.py','training/submission_packet.py','training/train_ridge_baseline.py','src/macro_adjustment.py','src/macro_features.py','training/train_macro.py','src/event_adjustment.py','src/order_filter.py','training/train_count.py','training/train_extra.py','src/guardrails.py','src/cadence_model.py','src/ev_adjustment.py','src/lifecycle_features.py']
 
 
 def package():
@@ -39,16 +39,16 @@ def package():
         'The pipeline validates every forecast key, non-negative integer quantity, and launch or end-of-life boundary.')
     run = ('Extract the submission ZIP, then open its project directory on macOS or Linux. Create a Python 3.12 '
            'virtual environment and activate it. Install dependencies and run the following commands.\n\n'
-           '```sh\npython -m pip install -r requirements.txt\npython run.py\npython verify.py\npython check_dashboard.py\n```\n\n'
+           '```sh\npython -m pip install -r requirements.txt\npython run.py\npython tests/verify.py\npython tests/check_dashboard.py\n```\n\n'
            'Then open project/dashboard/index.html in a web browser. It is a static page that works offline with no server; '
-           'it already contains the data for the submitted build, and run.py or dashboard.py regenerates it. '
+           'it already contains the data for the submitted build, and run.py or src/dashboard.py regenerates it. '
            'The original dataset archive is included in the project directory. '
            'The top-level submission.csv is the forecast file. The results directory contains the precomputed analysis.')
     form=(f'# HackerEarth submission\n\n## Title\n\n{title}\n\n## Description\n\n{description}'
           f'\n\n## Theme\n\n{theme}\n\n## Demo link\n\nhttps://avi36005.github.io/MKS-Hackathon/'
           f'\n\n## Repository URL\n\nhttps://github.com/Avi36005/MKS-Hackathon'
           f'\n\n## Source code\n\nCeleris_Planning_Submission.zip\n\n## Instructions to run\n\n{run}\n')
-    files=SOURCE + [p for p in ['selected_model.json','docs/TRAINING_RESULTS.md','requirements-research.txt'] if (ROOT/p).exists()]
+    files=SOURCE + [p for p in ['selected_model.json','docs/TRAINING_RESULTS.md','training/requirements-research.txt'] if (ROOT/p).exists()]
     archive=next(ROOT.glob('data/student_data*.zip'))
     with tempfile.NamedTemporaryFile(dir=ROOT,suffix='.zip') as tmp:
         with zipfile.ZipFile(tmp.name,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as bundle:

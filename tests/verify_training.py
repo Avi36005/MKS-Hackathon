@@ -1,4 +1,7 @@
 """Regression tests for forecast-origin isolation and unseen successor products."""
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path[:0]=[str(_Path(__file__).resolve().parents[1]/_d) for _d in ('src','training')]
 from pathlib import Path
 import unittest
 import numpy as np
@@ -8,7 +11,7 @@ from advanced_model import DemandPanel, model_features, train_rows
 from econometric_model import macro_design
 from train_session import load_test
 
-ROOT=Path(__file__).resolve().parent
+ROOT=Path(__file__).resolve().parents[1]
 
 
 class TemporalChecks(unittest.TestCase):

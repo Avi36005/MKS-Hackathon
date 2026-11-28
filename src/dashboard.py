@@ -13,7 +13,7 @@ import tempfile
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'dashboard'
 KEY4 = ['SKU_ID', 'Region', 'Sales_Channel', 'Customer_Name']
 DIMS = [('family', 'Product_Family'), ('sku', 'SKU_ID'), ('region', 'Region'),

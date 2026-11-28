@@ -1,4 +1,7 @@
 """Independent checks against the organizer ZIP. Run after python3 run.py."""
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path[:0]=[str(_Path(__file__).resolve().parents[1]/_d) for _d in ('src','training')]
 import json
 from pathlib import Path
 import unittest
@@ -8,7 +11,7 @@ import pandas as pd
 from cleaning import KEY
 from forecasting import features
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 OUT = (ROOT / 'outputs').resolve()
 
 

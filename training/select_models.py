@@ -1,4 +1,7 @@
 """Choose a small direct-model ensemble from development-period predictions only."""
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path[:0]=[str(_Path(__file__).resolve().parents[1]/_d) for _d in ('src','training')]
 import argparse
 import json
 from pathlib import Path
