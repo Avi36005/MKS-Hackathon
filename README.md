@@ -2,9 +2,53 @@
 
 The forecast covers 58,219 combinations of delivery month, SKU and region from November 2026 through May 2028. The submitted point plan totals **2,629,072 units**. Each row predicts unconstrained customer demand under the competition’s supply assumption.
 
+- **Live dashboard:** https://avi36005.github.io/MKS-Hackathon/ (static page, no server needed)
+- **Repository:** https://github.com/Avi36005/MKS-Hackathon
+- **Forecast file:** `outputs/submission.csv` (also at the top level of the submission ZIP)
+
+## Results at a glance
+
+Held-out backtest: forecast made from March 2025, scored on April 2025 – October 2026, the same 19-month horizon as the competition.
+
+| Metric | Value |
+|---|---:|
+| WAPE | **26.64%** |
+| Signed bias | +2.05% |
+| P10–P90 interval coverage | 85.34% |
+| Best simple baseline (seasonal naive) | 37.33% WAPE |
+
+Every modelling choice was made on earlier development windows. The holdout is used only by the promotion gate in `finalize_training.py`, and any holdout-informed step is disclosed below.
+
+Submission checks: 58,219 rows in the original test order, non-negative integers, no blanks or duplicate keys, no forecasts before launch or after end-of-life.
+
+## How it works
+
+1. **Clean**: `cleaning.py` reconciles ERP revisions, prices, units and stockouts into one monthly requested-demand target (details below).
+2. **Forecast**: a direct 19-month ensemble of 5 LightGBM models (`advanced_model.py`, `ensemble_forecast.py`) trained with recency weighting, organizer macro and EV-adoption paths and lifecycle features.
+3. **Adjust**: macro adjustment (`macro_adjustment.py`) → order cadence (`cadence_model.py`) → order-probability filter (`order_filter.py`) → EV-adoption adjustment (`ev_adjustment.py`) → level-neutral shape members → calendar events (`event_adjustment.py`).
+4. **Guard**: `guardrails.py` applies hard limits and out-of-distribution flags before a build is published.
+5. **Explain**: `dashboard.py` and `figures.py` export the build to the static dashboard in `dashboard/`.
+
+Benchmarks scored on the same holdout: recent mean, seasonal naive, Croston SBA, TSB, the cadence model and pooled ridge (`forecasting.py`).
+
+## Project layout
+
+| Path | Purpose |
+|---|---|
+| `run.py` | One command: clean → train → forecast → guardrails → publish → dashboard |
+| `cleaning.py` | Data repair and target construction |
+| `forecasting.py`, `advanced_model.py`, `ensemble_forecast.py` | Baselines, LightGBM members, ensemble |
+| `*_adjustment.py`, `order_filter.py`, `cadence_model.py` | Post-model adjustment steps |
+| `select_models.py`, `train_*.py`, `finalize_training.py` | Model search on development windows and the holdout promotion gate |
+| `guardrails.py` | Hard limits and review flags |
+| `dashboard.py`, `figures.py`, `dashboard/` | Static planner dashboard and analysis charts |
+| `verify.py`, `verify_training.py`, `check_dashboard.py` | Test suites |
+| `TRAINING_RESULTS.md`, `selected_model.json` | Full search results and the exact selected settings |
+| `outputs/` | Link to the published build (forecast, scores, manifest) |
+
 ## Run locally
 
-The project was verified with Python 3.12 on macOS. The build uses a local filesystem that supports symbolic links. From the project directory, install dependencies in a virtual environment if needed.
+The project was verified with Python 3.12 on macOS, including a clean rebuild from the submission ZIP in a fresh virtual environment that reproduced `submission.csv` byte for byte. A full `run.py` takes about 45–50 minutes on a laptop CPU. The build uses a local filesystem that supports symbolic links. From the project directory, install dependencies in a virtual environment if needed.
 
 ```sh
 python3 -m venv .venv
@@ -21,8 +65,9 @@ python run.py
 Validate the published build and its dashboard, then open the dashboard.
 
 ```sh
-python verify.py
-python check_dashboard.py
+python verify.py            # data, submission and metric checks
+python verify_training.py   # no-leakage checks after the forecast origin
+python check_dashboard.py   # dashboard export and browser checks
 open dashboard/index.html        # or double-click it; Linux: xdg-open, Windows: start
 ```
 

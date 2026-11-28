@@ -45,8 +45,8 @@ def package():
            'The original dataset archive is included in the project directory. '
            'The top-level submission.csv is the forecast file. The results directory contains the precomputed analysis.')
     form=(f'# HackerEarth submission\n\n## Title\n\n{title}\n\n## Description\n\n{description}'
-          f'\n\n## Theme\n\n{theme}\n\n## Demo link\n\nLocal-only dashboard. No public URL.'
-          f'\n\n## Repository URL\n\nLocal-only repository files. No public URL.'
+          f'\n\n## Theme\n\n{theme}\n\n## Demo link\n\nhttps://avi36005.github.io/MKS-Hackathon/'
+          f'\n\n## Repository URL\n\nhttps://github.com/Avi36005/MKS-Hackathon'
           f'\n\n## Source code\n\nCeleris_Planning_Submission.zip\n\n## Instructions to run\n\n{run}\n')
     files=SOURCE + [p for p in ['selected_model.json','TRAINING_RESULTS.md','requirements-research.txt'] if (ROOT/p).exists()]
     archive=next(ROOT.glob('student_data*.zip'))
