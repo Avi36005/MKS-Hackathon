@@ -28,7 +28,7 @@ Celeris_Planning_Submission.zip
 
 ## Instructions to run
 
-Extract the submission ZIP, then open its project directory (macOS, Linux or Windows). Create a Python 3.12 virtual environment and activate it (Windows: .venv\Scripts\activate). Install dependencies and run the following commands.
+Extract the submission ZIP, then open its project directory (macOS, Linux or Windows). Create a Python 3.12 virtual environment and activate it (Windows: .venv\Scripts\activate); on minimal Linux images first install the OpenMP runtime with sudo apt-get install libgomp1). Install dependencies and run the following commands.
 
 ```sh
 python -m pip install -r requirements.txt

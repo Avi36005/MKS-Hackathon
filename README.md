@@ -68,6 +68,12 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
+On Linux, LightGBM needs the OpenMP runtime. Desktop distributions usually have it; minimal images and containers may not:
+
+```sh
+sudo apt-get install libgomp1        # Debian/Ubuntu; Fedora/RHEL: sudo dnf install libgomp
+```
+
 On Windows (PowerShell or Command Prompt) create and activate the environment with:
 
 ```bat

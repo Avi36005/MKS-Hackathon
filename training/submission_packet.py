@@ -38,7 +38,7 @@ def package():
         f'{bias:+.2%} signed bias. The P10–P90 interval covered {coverage:.2%} of observed outcomes. '
         'The pipeline validates every forecast key, non-negative integer quantity, and launch or end-of-life boundary.')
     run = ('Extract the submission ZIP, then open its project directory (macOS, Linux or Windows). Create a Python 3.12 '
-           'virtual environment and activate it (Windows: .venv\\Scripts\\activate). Install dependencies and run the following commands.\n\n'
+           'virtual environment and activate it (Windows: .venv\\Scripts\\activate); on minimal Linux images first install the OpenMP runtime with sudo apt-get install libgomp1). Install dependencies and run the following commands.\n\n'
            '```sh\npython -m pip install -r requirements.txt\npython run.py\npython tests/verify.py\npython tests/check_dashboard.py\n```\n\n'
            'Then open project/dashboard/index.html in a web browser. It is a static page that works offline with no server; '
            'it already contains the data for the submitted build, and run.py or src/dashboard.py regenerates it. '
