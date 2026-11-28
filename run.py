@@ -31,7 +31,7 @@ def drivers(history, macro, out):
 
 
 def main():
-    archives=list(ROOT.glob('student_data*.zip'))
+    archives=list(ROOT.glob('data/student_data*.zip'))
     require(len(archives)==1,'Expected one original student_data ZIP')
     builds=ROOT/'runs'
     builds.mkdir(exist_ok=True)

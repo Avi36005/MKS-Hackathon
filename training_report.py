@@ -179,7 +179,7 @@ def summarize(build, settings, audit):
     scores=pd.read_csv(build/'scores.csv').query("Origin=='2025-03'")
     evaluation=['The model search uses two earlier 19-month development windows. The fixed evaluation origin is March 2025. '
                 'Only completed delivery months enter the history prefix. The comparison uses finalized ERP revisions and '
-                'the supplied lifecycle and regional holiday schedules. The full search design and results are in TRAINING_RESULTS.md.',
+                'the supplied lifecycle and regional holiday schedules. The full search design and results are in docs/TRAINING_RESULTS.md.',
                 '','| Holdout method | WAPE | Signed bias |','|---|---:|---:|']
     for r in scores.itertuples():
         evaluation.append(f'| {r.Model} | {r.WAPE:.2%} | {r.Bias:+.2%} |')

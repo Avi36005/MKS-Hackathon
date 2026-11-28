@@ -18,7 +18,7 @@ class ForecastChecks(unittest.TestCase):
         cls.history = pd.read_parquet(OUT / 'history.parquet')
         cls.forecast = pd.read_parquet(OUT / 'forecast.parquet')
         cls.sub = pd.read_csv(OUT / 'submission.csv')
-        with zipfile.ZipFile(next(ROOT.glob('student_data*.zip'))) as archive:
+        with zipfile.ZipFile(next(ROOT.glob('data/student_data*.zip'))) as archive:
             cls.test = pd.read_csv(archive.open('student_data/test.csv'))
             cls.stock = pd.read_csv(archive.open('student_data/inventory_stockouts.csv'))
             cls.master = pd.read_csv(archive.open('student_data/sku_master.csv')).set_index('SKU_ID')

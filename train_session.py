@@ -17,7 +17,7 @@ DEV = [45, 56]
 
 
 def load_test():
-    with zipfile.ZipFile(next(ROOT.glob('student_data*.zip'))) as archive:
+    with zipfile.ZipFile(next(ROOT.glob('data/student_data*.zip'))) as archive:
         return pd.read_csv(archive.open('student_data/test.csv'), keep_default_na=False)
 
 

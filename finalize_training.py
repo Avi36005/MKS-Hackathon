@@ -114,9 +114,10 @@ def main(wait=False, resume=False):
             (staging/name).parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(ROOT/name,staging/name)
         (staging/'selected_model.json').write_text(json.dumps(settings,indent=2))
-        archive=next(ROOT.glob('student_data*.zip'))
-        if not (staging/archive.name).exists():
-            os.link(archive,staging/archive.name)
+        archive=next(ROOT.glob('data/student_data*.zip'))
+        (staging/'data').mkdir(exist_ok=True)
+        if not (staging/'data'/archive.name).exists():
+            os.link(archive,staging/'data'/archive.name)
         # No public network action is performed anywhere in this workflow.
         run_script(staging,'run.py')
         for script in ['verify.py','verify_training.py']:
@@ -132,7 +133,8 @@ def main(wait=False, resume=False):
     (newbuild/'additional_12m_audit.json').write_text(json.dumps(audit,indent=2))
     readme,report=summarize(newbuild,settings,audit)
     (staging/'README.md').write_text(readme)
-    (staging/'TRAINING_RESULTS.md').write_text(report)
+    (staging/'docs').mkdir(exist_ok=True)
+    (staging/'docs'/'TRAINING_RESULTS.md').write_text(report)
     required=['numpy==2.3.3','pandas==2.3.3','pyarrow==19.0.1','scipy==1.16.2','plotly==6.7.0',
               'matplotlib==3.11.2','seaborn==0.13.2']
     engines={m['config']['engine'] for m in settings['members']}
@@ -153,9 +155,9 @@ def main(wait=False, resume=False):
         return
     # Package and verify inside staging first. Run dashboard tests against this same build.
     run_script(staging,'submission_packet.py')
-    for name in ['selected_model.json','requirements.txt','README.md','TRAINING_RESULTS.md',
-                 'HACKEREARTH_SUBMISSION.md','Celeris_Planning_Submission.zip']:
-        temp=ROOT/('.training-ready-'+name)
+    for name in ['selected_model.json','requirements.txt','README.md','docs/TRAINING_RESULTS.md',
+                 'docs/HACKEREARTH_SUBMISSION.md','Celeris_Planning_Submission.zip']:
+        temp=ROOT/('.training-ready-'+Path(name).name)
         shutil.copy2(staging/name,temp)
         os.replace(temp,ROOT/name)
     dest=ROOT/'runs'/('trained-'+newbuild.name)

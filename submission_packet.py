@@ -48,8 +48,8 @@ def package():
           f'\n\n## Theme\n\n{theme}\n\n## Demo link\n\nhttps://avi36005.github.io/MKS-Hackathon/'
           f'\n\n## Repository URL\n\nhttps://github.com/Avi36005/MKS-Hackathon'
           f'\n\n## Source code\n\nCeleris_Planning_Submission.zip\n\n## Instructions to run\n\n{run}\n')
-    files=SOURCE + [p for p in ['selected_model.json','TRAINING_RESULTS.md','requirements-research.txt'] if (ROOT/p).exists()]
-    archive=next(ROOT.glob('student_data*.zip'))
+    files=SOURCE + [p for p in ['selected_model.json','docs/TRAINING_RESULTS.md','requirements-research.txt'] if (ROOT/p).exists()]
+    archive=next(ROOT.glob('data/student_data*.zip'))
     with tempfile.NamedTemporaryFile(dir=ROOT,suffix='.zip') as tmp:
         with zipfile.ZipFile(tmp.name,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as bundle:
             bundle.write(build/'submission.csv','submission.csv')
@@ -58,7 +58,7 @@ def package():
                 bundle.write(ROOT/file,'project/'+file)
             for generated in ['data.js','plotly.min.js']+sorted('figures/'+p.name for p in (SITE/'figures').glob('*.svg')):
                 bundle.write(SITE/generated,'project/dashboard/'+generated)
-            bundle.write(archive,'project/'+archive.name)
+            bundle.write(archive,'project/data/'+archive.name)
             for artifact in sorted(build.iterdir()):
                 if artifact.is_file() and artifact.name!='submission.csv':
                     bundle.write(artifact,'results/'+artifact.name)
@@ -73,7 +73,7 @@ def package():
         staging=Path(tmp.name+'.ready')
         os.link(tmp.name,staging)
         os.replace(staging,target)
-    (ROOT/'HACKEREARTH_SUBMISSION.md').write_text(form)
+    (ROOT/'docs'/'HACKEREARTH_SUBMISSION.md').write_text(form)
     print(f'{rows:,} forecasts; source ZIP {size:,} bytes',flush=True)
 
 

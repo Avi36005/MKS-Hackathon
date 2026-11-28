@@ -43,7 +43,9 @@ Benchmarks scored on the same holdout: recent mean, seasonal naive, Croston SBA,
 | `guardrails.py` | Hard limits and review flags |
 | `dashboard.py`, `figures.py`, `dashboard/` | Static planner dashboard and analysis charts |
 | `verify.py`, `verify_training.py`, `check_dashboard.py` | Test suites |
-| `TRAINING_RESULTS.md`, `selected_model.json` | Full search results and the exact selected settings |
+| `selected_model.json` | Exact selected model settings |
+| `docs/` | Training results, problem statement, submission form text |
+| `data/` | Original organizer dataset archive (read directly by `run.py`) |
 | `outputs/` | Link to the published build (forecast, scores, manifest) |
 
 ## Run locally
@@ -56,7 +58,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Keep the original organizer archive named `student_data*.zip` next to `run.py`. One command rebuilds the full set of artifacts from the seven original CSVs.
+The original organizer archive `student_data*.zip` lives in `data/`. One command rebuilds the full set of artifacts from the seven original CSVs.
 
 ```sh
 python run.py
@@ -102,7 +104,7 @@ The macro cleaning rules consolidate the conflicting duplicate month by median, 
 
 ## Forecast and validation design
 
-The model search uses two earlier 19-month development windows. The fixed evaluation origin is March 2025. Only completed delivery months enter the history prefix. The comparison uses finalized ERP revisions and the supplied lifecycle and regional holiday schedules. The full search design and results are in TRAINING_RESULTS.md.
+The model search uses two earlier 19-month development windows. The fixed evaluation origin is March 2025. Only completed delivery months enter the history prefix. The comparison uses finalized ERP revisions and the supplied lifecycle and regional holiday schedules. The full search design and results are in docs/TRAINING_RESULTS.md.
 
 | Holdout method | WAPE | Signed bias |
 |---|---:|---:|
