@@ -56,7 +56,7 @@ outputs/              published build (created by run.py)
 
 ## Run locally
 
-Requires Python 3.12. Tested on macOS and Linux. On Windows, `run.py` copies the build into `outputs/` where symbolic links are not allowed. A full run takes about 45–50 minutes on a laptop CPU.
+Requires Python 3.12. Tested on macOS, Linux and Windows. On Windows, `run.py` copies the build into `outputs/` where symbolic links are not allowed. A full run takes about 45–50 minutes on a laptop CPU.
 
 ```sh
 python3 -m venv .venv
@@ -66,7 +66,7 @@ python run.py                        # rebuilds everything from data/
 ```
 
 - **Minimal Linux images:** LightGBM needs the OpenMP runtime: `sudo apt-get install libgomp1` (Fedora: `sudo dnf install libgomp`).
-- **Windows:** create the environment with `py -3.12 -m venv .venv`.
+- **Windows:** create the environment with `py -3.12 -m venv .venv`. Clone or unzip into a short path such as `C:\celeris` (or run `git config --global core.longpaths true`), because Windows limits path length. Tested on Windows 11 (Intel x64, Python 3.12.1).
 
 Checks and dashboard:
 
