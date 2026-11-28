@@ -16,11 +16,11 @@ Demand Forecasting & Planning Control Tower
 
 ## Demo link
 
-Local-only dashboard. No public URL.
+https://avi36005.github.io/MKS-Hackathon/
 
 ## Repository URL
 
-Local-only repository files. No public URL.
+https://github.com/Avi36005/MKS-Hackathon
 
 ## Source code
 
