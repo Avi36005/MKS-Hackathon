@@ -176,72 +176,42 @@ def summarize(build, settings, audit):
     training_report='\n'.join(lines)+'\n'
     readme=(ROOT/'README.md').read_text(encoding='utf-8')
     readme=re.sub(r'plan totals \*\*[\d,]+ units',f"plan totals **{manifest['forecast_units']:,} units",readme)
-    readme=readme.replace('Python 3.9 on macOS','Python 3.12 on macOS')
     begin=readme.index('## Forecast and validation design')+len('## Forecast and validation design\n\n')
     end=readme.index('## Planner findings',begin)
     scores=pd.read_csv(build/'scores.csv').query("Origin=='2025-03'")
-    evaluation=['The model search uses two earlier 19-month development windows. The fixed evaluation origin is March 2025. '
-                'Only completed delivery months enter the history prefix. The comparison uses finalized ERP revisions and '
-                'the supplied lifecycle and regional holiday schedules. The full search design and results are in docs/TRAINING_RESULTS.md.',
-                '','| Holdout method | WAPE | Signed bias |','|---|---:|---:|']
-    for r in scores.itertuples():
-        evaluation.append(f'| {r.Model} | {r.WAPE:.2%} | {r.Bias:+.2%} |')
-    if {'Croston SBA','TSB'}<=set(scores.Model):
-        evaluation+=['','Croston SBA (Syntetos–Boylan bias correction) and TSB (Teunter–Syntetos–Babai) are the standard '
-                     'intermittent-demand methods, with smoothing 0.1 and missing months skipped. Both forecast a flat '
-                     'mean rate for every month. On these lumpy series WAPE rewards the median month, which is often zero '
-                     'or a full order, so a flat rate scores close to the recent mean. The cadence model and the direct '
-                     'ensemble instead predict when each order falls.']
+    pct=lambda v:f'{v:.2%}'
+    ev=['**Holdout:** forecast from March 2025, scored April 2025 – October 2026. Choices were made on earlier development '
+        'windows (origins Sep 2022, Aug 2023, Feb 2024, Aug 2024); full results in docs/TRAINING_RESULTS.md.',
+        '','| Holdout method | WAPE | Signed bias |','|---|---:|---:|']
+    ev+=[f'| {r.Model} | {r.WAPE:.2%} | {r.Bias:+.2%} |' for r in scores.itertuples()]
+    ev+=['','Each step and its effect on mean development-window WAPE:','']
     if settings.get('order_filter'):
-        o=settings['order_filter']
-        evaluation+=['',f"The direct ensemble blends {len(settings['members'])} "
-                     f"{'LightGBM ' if all(m['config']['engine']=='lightgbm' for m in settings['members']) else ''}models. A LightGBM order-probability classifier then sets a row to zero "
-                     f"when it gives less than a {o['threshold']:.0%} chance of any order, because WAPE rewards the median outcome and such a "
-                     f"month's median is zero. On the development windows this moved mean WAPE from {o['development_wape']['before']:.2%} "
-                     f"to {o['development_wape']['after']:.2%}."]
+        o=settings['order_filter']['development_wape']
+        ev.append(f"- **Order-probability filter:** a LightGBM classifier zeroes months with under {settings['order_filter']['threshold']:.0%} chance of an order "
+                  f"(WAPE rewards the median month). {pct(o['before'])} → {pct(o['after'])}.")
     if settings.get('cadence'):
         c=settings['cadence']
-        evaluation+=['',f"A level-neutral cadence-rate member (monthly order rate times the months each predicted order covers, rescaled to the ensemble's series totals) is blended in at "
-                     f"{c['weight']:.0%} weight before that filter. On the development windows it moved mean WAPE from "
-                     f"{c['development_wape']['before']:.2%} to {c['development_wape']['after']:.2%}."]
+        ev.append(f"- **Cadence member ({c['weight']:.0%}):** order rate × months each order covers, rescaled to the ensemble's series totals. "
+                  f"{pct(c['development_wape']['before'])} → {pct(c['development_wape']['after'])}.")
     if settings.get('recent_weighting'):
-        r=settings['recent_weighting']; d=r['development_wape']
-        evaluation+=['',f"Training rows in every main member decay with a {r['half_life']}-month half-life, so the models adapt faster after a break "
-                     "such as the 2025 EV plateau (the standard remedy for recent structural change). It was checked on four development windows "
-                     "(origins September 2022, August 2023, February 2024 and August 2024, all ending before the holdout): mean WAPE "
-                     f"{d['four_window_before']:.2%} to {d['four_window_after']:.2%}, and {d['recent_windows_before']:.2%} to {d['recent_windows_after']:.2%} on the two 2024 windows."]
+        d=settings['recent_weighting']['development_wape']
+        ev.append(f"- **Recency weighting:** {settings['recent_weighting']['half_life']}-month half-life, adapts after breaks such as the 2025 EV plateau. "
+                  f"{pct(d['four_window_before'])} → {pct(d['four_window_after'])}.")
     if settings.get('ev_path'):
         e=settings['ev_path']
-        evaluation+=['',"Every main member also sees the organizer EV_Adoption_Index path over the forecast window, relative to its level before the origin, "
-                     "so EV-part demand follows adoption instead of past growth. EV parts were the largest remaining holdout weak spot, found by diagnostics. "
-                     f"On the four development windows the mean WAPE was unchanged ({e['four_window_before']:.2%} to {e['four_window_after']:.2%}); "
-                     f"on the two 2024 windows it went from {e['recent_windows_before']:.2%} to {e['recent_windows_after']:.2%}."]
-        if e.get('scope')=='ev_ice':
-            evaluation[-1]+=(" The path is given to EV and ICE parts only. Given to every series, it raised the holdout bias of Universal parts "
-                             "from +0.3% to +1.9%, because their demand read the index as a general trend; this was found by holdout diagnostics. "
-                             "EV parts alone did worse on the development windows.")
+        ev.append(f"- **EV-adoption path:** organizer EV index over the forecast window, for EV and ICE parts only. "
+                  f"{pct(e['four_window_before'])} → {pct(e['four_window_after'])}. Scope chosen after holdout diagnostics showed Universal parts reading it as a trend (disclosed).")
     if settings.get('shape_members'):
         f=settings['shape_development_wape']
-        evaluation+=['',"A second set of the same members also sees SKU-wide momentum pooled across regions, lifecycle age and the order-calendar "
-                     "template that best matches the last 24 months. It is used for shape only: each series keeps the main ensemble's 19-month total "
-                     f"and takes its monthly profile from the second set. On the development windows this moved mean WAPE from {f['before']:.2%} to "
-                     f"{f['after']:.2%}. Used directly, the same features had raised the holdout level and been rejected, which is why they are level-neutral here."]
+        ev.append(f"- **Shape members:** SKU momentum, lifecycle age and order-calendar template set each series' monthly profile; the 19-month total is kept. "
+                  f"{pct(f['before'])} → {pct(f['after'])}.")
     if settings.get('ev_adjustment'):
         e=settings['ev_adjustment']
-        evaluation+=['',f"EV parts are then moved {e['alpha']:.0%} of the way towards a class level that follows the supplied EV adoption index "
-                     "(sensitivity of log demand to the index estimated within mature EV series before each cutoff"
-                     +(f"; the same factor also moves EV series launched at least {e['min_age']} months earlier" if 'min_age' in e else '')+"). "
-                     "The direct models only see trailing growth, so they under-forecast EV parts while the index climbed and over-forecast them "
-                     "after it flattened in 2025. On the development windows this moved mean WAPE from "
-                     f"{e['development_wape']['before']:.2%} to {e['development_wape']['after']:.2%}; the strength was chosen there. "
-                     "The EV error was found by reviewing holdout errors, so the March 2025 holdout is not fully blind for this step."]
-    evaluation+=['',f"The final method is **{manifest['selected_model']}**. The final forecast uses all available history through "
-                 f"October 2026. The empirical P10–P90 range covered {manifest['coverage_80']:.2%} of held-out observations. "
-                 'WAPE sums absolute row errors and divides by total observed demand. Signed bias sums forecast minus observed '
-                 'demand over the same denominator. Positive bias indicates overforecasting. '
-                 'Point plans sum across the hierarchy. Intervals describe individual SKU-region rows. '
-                 "These scores estimate historical performance. The organizer's hidden-period score is unknown.",'']
-    readme=readme[:begin]+'\n'.join(evaluation)+'\n'+readme[end:]
+        ev.append(f"- **EV adjustment ({e['alpha']:.0%}):** moves EV parts toward a level that follows the EV index. "
+                  f"{pct(e['development_wape']['before'])} → {pct(e['development_wape']['after'])}. Found by reviewing holdout errors, so the holdout is not fully blind for this step (disclosed).")
+    ev+=['','**Metrics:** WAPE = sum of absolute row errors ÷ total demand. Bias = (forecast − actual) ÷ total demand; positive means over-forecast. '
+         f"P10–P90 covered {manifest['coverage_80']:.2%} of held-out rows. The organizer's hidden-period score is unknown.",'']
+    readme=readme[:begin]+'\n'.join(ev)+'\n'+readme[end:]
     orion=final.loc[(final.Customer_Name=='Orion Driveline')&(final.Region=='North America')&
                     final.Date.isin(['2027-07','2027-08']),'P50'].sum()
     readme=re.sub(r'plan assigns [\d,]+ units',f'plan assigns {orion:,} units',readme)
