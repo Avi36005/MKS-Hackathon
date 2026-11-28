@@ -6,7 +6,7 @@
   const view = document.getElementById('view');
   if (!D || !Mo || !window.Plotly) {
     view.innerHTML = '<div class="empty">Dashboard data not found. From the project folder run <code>python run.py</code> and then ' +
-      '<code>python dashboard.py</code>, then reload this page.</div>';
+      '<code>python src/dashboard.py</code>, then reload this page.</div>';
     document.body.dataset.status = 'nodata';
     return;
   }
@@ -884,7 +884,7 @@
   function analysis() {
     const figs = D.figures || [];
     if (!figs.length) {
-      view.innerHTML = head('both', 'Analysis charts', '') + empty('Charts not generated. Run <code>python dashboard.py</code> with matplotlib and seaborn installed.');
+      view.innerHTML = head('both', 'Analysis charts', '') + empty('Charts not generated. Run <code>python src/dashboard.py</code> with matplotlib and seaborn installed.');
       return;
     }
     const block = (part, title) => {
