@@ -5,7 +5,7 @@ import pandas as pd
 from cleaning import KEY, DIMS, require
 
 H = 19
-MODELS = ['Recent mean','Seasonal naive','Cadence model','Pooled ridge']
+MODELS = ['Recent mean','Seasonal naive','Croston SBA','TSB','Cadence model','Pooled ridge']
 
 
 def mean(x, axis=0):
@@ -73,6 +73,24 @@ def features(past, end, metadata, series, holidays):
     return x
 
 
+def intermittent(past, fallback, alpha=.1, beta=.1):
+    """Croston with the Syntetos-Boylan bias correction, and Teunter-Syntetos-Babai (TSB).
+    Both smooth non-zero order sizes; SBA also smooths the interval between orders, TSB the
+    probability of an order in each month, so TSB decays towards zero after an account goes quiet.
+    Missing months are skipped (a missing row is not a zero). Series with no order use the fallback level."""
+    n=past.shape[1]
+    size=np.full(n,np.nan); interval=np.full(n,np.nan); prob=np.full(n,np.nan); gap=np.ones(n)
+    for y in past:
+        seen=np.isfinite(y); order=seen&(y>0); first=order&np.isnan(size)
+        size=np.where(first,y,np.where(order,size+alpha*(y-size),size))
+        interval=np.where(first,gap,np.where(order,interval+alpha*(gap-interval),interval))
+        prob=np.where(seen&np.isnan(prob),order.astype(float),np.where(seen,prob+beta*(order-prob),prob))
+        gap=np.where(order,1,gap+seen)
+    sba=np.where(np.isfinite(size),(1-alpha/2)*size/np.maximum(interval,1),fallback)
+    tsb=np.where(np.isfinite(size),prob*size,fallback)
+    return sba,tsb
+
+
 def predict(past, metadata, series, holidays):
     end=len(past)
     x=features(past,end,metadata,series,holidays)
@@ -91,7 +109,8 @@ def predict(past, metadata, series, holidays):
     require(np.isfinite(gram).all() and np.isfinite(rhs).all(),'Invalid regression inputs')
     coef=np.linalg.solve(gram,rhs)
     learned=np.einsum('hsf,f->hs',x,coef).clip(0)
-    pred=np.stack([x[:,:,0],x[:,:,1],x[:,:,2],learned],axis=-1)
+    sba,tsb=(np.broadcast_to(np.nan_to_num(v),x.shape[:2]) for v in intermittent(past,x[0,:,0]))
+    pred=np.stack([x[:,:,0],x[:,:,1],sba,tsb,x[:,:,2],learned],axis=-1)
     require(np.isfinite(pred).all() and (pred>=0).all(),'Nonfinite or negative forecast before integer conversion')
     return pred
 

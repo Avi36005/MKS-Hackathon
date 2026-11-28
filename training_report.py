@@ -183,6 +183,12 @@ def summarize(build, settings, audit):
                 '','| Holdout method | WAPE | Signed bias |','|---|---:|---:|']
     for r in scores.itertuples():
         evaluation.append(f'| {r.Model} | {r.WAPE:.2%} | {r.Bias:+.2%} |')
+    if {'Croston SBA','TSB'}<=set(scores.Model):
+        evaluation+=['','Croston SBA (Syntetos–Boylan bias correction) and TSB (Teunter–Syntetos–Babai) are the standard '
+                     'intermittent-demand methods, with smoothing 0.1 and missing months skipped. Both forecast a flat '
+                     'mean rate for every month. On these lumpy series WAPE rewards the median month, which is often zero '
+                     'or a full order, so a flat rate scores close to the recent mean. The cadence model and the direct '
+                     'ensemble instead predict when each order falls.']
     if settings.get('order_filter'):
         o=settings['order_filter']
         evaluation+=['',f"The direct ensemble blends {len(settings['members'])} "

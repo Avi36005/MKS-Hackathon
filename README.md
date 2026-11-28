@@ -63,10 +63,14 @@ The model search uses two earlier 19-month development windows. The fixed evalua
 |---|---:|---:|
 | Recent mean | 51.00% | +4.43% |
 | Seasonal naive | 37.33% | +4.52% |
+| Croston SBA | 49.74% | -5.33% |
+| TSB | 50.06% | -0.90% |
 | Cadence model | 34.26% | +1.86% |
 | Pooled ridge | 31.06% | +4.58% |
 | Direct ensemble | 26.64% | +2.05% |
 | P50 | 26.64% | +2.05% |
+
+Croston SBA (Syntetos–Boylan bias correction) and TSB (Teunter–Syntetos–Babai) are the standard intermittent-demand methods, with smoothing 0.1 and missing months skipped. Both forecast a flat mean rate for every month. On these lumpy series WAPE rewards the median month, which is often zero or a full order, so a flat rate scores close to the recent mean. The cadence model and the direct ensemble instead predict when each order falls.
 
 The direct ensemble blends 5 LightGBM models. A LightGBM order-probability classifier then sets a row to zero when it gives less than a 50% chance of any order, because WAPE rewards the median outcome and such a month's median is zero. On the development windows this moved mean WAPE from 29.91% to 29.63%.
 

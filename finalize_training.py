@@ -54,6 +54,20 @@ def event_only_change(newbuild):
     return bool(covered[changed.to_numpy()].all())
 
 
+def reporting_only_change(newbuild):
+    """True when a rebuild reproduces the published holdout predictions and the submission exactly.
+    Only reported material (for example extra benchmark methods in scores.csv) can then differ,
+    so the published forecast is unchanged and the rebuild may replace it."""
+    current=(ROOT/'outputs').resolve()
+    keys=['Date','SKU_ID','Region']
+    old_hold=pd.read_parquet(current/'holdout.parquet')[keys+['Forecast','P10','P90']].reset_index(drop=True)
+    new_hold=pd.read_parquet(newbuild/'holdout.parquet')[keys+['Forecast','P10','P90']].reset_index(drop=True)
+    old=pd.read_parquet(current/'forecast.parquet')[keys+['P10','P50','P90']].reset_index(drop=True)
+    new=pd.read_parquet(newbuild/'forecast.parquet')[keys+['P10','P50','P90']].reset_index(drop=True)
+    return bool(old_hold.equals(new_hold) and old.equals(new) and
+                (current/'submission.csv').read_bytes()==(newbuild/'submission.csv').read_bytes())
+
+
 def main(wait=False, resume=False):
     elapsed=json.loads((SESSION/'session.json').read_text())
     while time.time()<elapsed['end_epoch']:
@@ -130,7 +144,7 @@ def main(wait=False, resume=False):
     # A challenger must also beat the build that is currently published, not only the
     # benchmark method inside its own build.
     published=json.loads(((ROOT/'outputs').resolve()/'manifest.json').read_text())
-    if outcome['holdout']['WAPE']>=published['holdout']['WAPE'] and not event_only_change(newbuild):
+    if outcome['holdout']['WAPE']>=published['holdout']['WAPE'] and not event_only_change(newbuild) and not reporting_only_change(newbuild):
         outcome['promoted']=False
         outcome['published_holdout']=published['holdout']
     if not outcome.get('promoted'):
