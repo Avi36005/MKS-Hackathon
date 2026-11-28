@@ -198,7 +198,7 @@ def forecast(history, test, master, macro, events, out, settings=None):
     require(sub.iloc[:,-1].ge(0).all() and pd.api.types.is_integer_dtype(sub.iloc[:,-1]),'Invalid submission values')
     require((final.P10<=final.P50).all() and (final.P50<=final.P90).all(),'Invalid intervals')
     require(final.loc[final.Inactive,'P90'].eq(0).all(),'Lifecycle violation')
-    sub.to_csv(out/'submission.csv',index=False)
+    sub.to_csv(out/'submission.csv',index=False,lineterminator='\n')
     prices=history.loc[history.Unit_Price_USD.gt(0)].groupby(['SKU_ID','Date']).Unit_Price_USD.median().reset_index().sort_values('Date').groupby('SKU_ID').tail(1).set_index('SKU_ID').Unit_Price_USD
     family_price=prices.groupby(master.Product_Family).median()
     final['Planning_Price']=final.SKU_ID.map(prices).fillna(final.SKU_ID.map(master.Replaces_SKU).map(prices)).fillna(final.Product_Family.map(family_price))

@@ -47,13 +47,13 @@ def run(hours, structural=False):
     SESSION.mkdir(parents=True,exist_ok=True)
     pointer=SESSION/'original-build.txt'
     if not pointer.exists():
-        pointer.write_text(str((ROOT/'outputs').resolve().relative_to(ROOT)))
+        pointer.write_text(str((ROOT/'outputs').resolve().relative_to(ROOT)),encoding='utf-8')
     summary_file=SESSION/'session.json'
     if summary_file.exists():
-        session=json.loads(summary_file.read_text())
+        session=json.loads(summary_file.read_text(encoding='utf-8'))
     else:
         session={'started_utc':utc(), 'end_epoch':time.time()+hours*3600, 'development_origins':DEV}
-        summary_file.write_text(json.dumps(session, indent=2))
+        summary_file.write_text(json.dumps(session, indent=2),encoding='utf-8')
     folder=SESSION/'structural' if structural else SESSION
     folder.mkdir(exist_ok=True)
     cache=folder/'features'
@@ -69,7 +69,7 @@ def run(hours, structural=False):
             np.save(tmp,x)
             tmp.replace(path)
     journal=folder/'trials.jsonl'
-    records=[json.loads(s) for s in journal.read_text().splitlines()] if journal.exists() else []
+    records=[json.loads(s) for s in journal.read_text(encoding='utf-8').splitlines()] if journal.exists() else []
     trial=len(records)
     while time.time() < session['end_epoch'] or not records:
         start=time.monotonic()
@@ -88,16 +88,16 @@ def run(hours, structural=False):
                 'selection_wape':float(np.mean([s['WAPE'] for s in scores])),
                 'seconds':round(time.monotonic()-start,2),'completed_utc':utc()}
         np.savez_compressed(folder/f'pred-{trial:04d}.npz',*forecasts)
-        with journal.open('a') as f:
+        with journal.open('a',encoding='utf-8') as f:
             f.write(json.dumps(record,allow_nan=False)+'\n')
         records.append(record)
         best=min(records,key=lambda r:r['selection_wape'])
         tmp=folder/'best.tmp'
-        tmp.write_text(json.dumps(best,indent=2));tmp.replace(folder/'best.json')
+        tmp.write_text(json.dumps(best,indent=2),encoding='utf-8');tmp.replace(folder/'best.json')
         print(utc(), record['scores'], 'best', best['trial'],flush=True)
         trial+=1
     session['finished_utc']=utc(); session['completed_trials']=len(records)
-    (folder/'completed.json').write_text(json.dumps(session, indent=2))
+    (folder/'completed.json').write_text(json.dumps(session, indent=2),encoding='utf-8')
 
 
 if __name__=='__main__':

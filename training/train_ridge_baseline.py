@@ -15,7 +15,7 @@ from train_session import load_test, ROOT, SESSION, DEV, utc
 def main():
     folder=SESSION/'ridge'
     folder.mkdir(parents=True,exist_ok=True)
-    data=(ROOT/(SESSION/'original-build.txt').read_text().strip()).resolve()
+    data=(ROOT/(SESSION/'original-build.txt').read_text(encoding='utf-8').strip()).resolve()
     panel=DemandPanel(pd.read_parquet(data/'history.parquet'),load_test(),
                       pd.read_csv(data/'master.csv',keep_default_na=False).set_index('SKU_ID'),
                       pd.read_csv(data/'events_calendar.csv',keep_default_na=False))
@@ -32,8 +32,8 @@ def main():
                 selection_wape=float(np.mean([s['WAPE'] for s in scores])),
                 seconds=round(time.monotonic()-started,2),completed_utc=utc())
     np.savez_compressed(folder/'pred-0000.npz',*predictions)
-    (folder/'trials.jsonl').write_text(json.dumps(record,allow_nan=False)+'\n')
-    (folder/'best.json').write_text(json.dumps(record,indent=2))
+    (folder/'trials.jsonl').write_text(json.dumps(record,allow_nan=False)+'\n',encoding='utf-8')
+    (folder/'best.json').write_text(json.dumps(record,indent=2),encoding='utf-8')
     print(json.dumps(record,indent=2))
 
 

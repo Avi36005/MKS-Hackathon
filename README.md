@@ -60,13 +60,23 @@ outputs/               link to the published build (forecast, scores, manifest)
 
 ## Run locally
 
-The project was verified with Python 3.12 on macOS, including a clean rebuild from the submission ZIP in a fresh virtual environment that reproduced `submission.csv` byte for byte. A full `run.py` takes about 45–50 minutes on a laptop CPU. The build uses a local filesystem that supports symbolic links. From the project directory, install dependencies in a virtual environment if needed.
+The project was verified with Python 3.12 on macOS, including a clean rebuild from the submission ZIP in a fresh virtual environment that reproduced `submission.csv` byte for byte. A full `run.py` takes about 45–50 minutes on a laptop CPU. From the project directory, install dependencies in a virtual environment if needed.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
+
+On Windows (PowerShell or Command Prompt) create and activate the environment with:
+
+```bat
+py -3.12 -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+```
+
+All other commands are the same. Where symbolic links are not permitted (Windows without Developer Mode), `run.py` publishes `outputs` as a copied folder instead of a link.
 
 The original organizer archive `student_data*.zip` lives in `data/`. One command rebuilds the full set of artifacts from the seven original CSVs.
 

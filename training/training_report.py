@@ -34,15 +34,15 @@ def fixed_origin_12m(build, settings):
 
 
 def summarize(build, settings, audit):
-    manifest=json.loads((build/'manifest.json').read_text())
-    old=json.loads((ROOT/(SESSION/'original-build.txt').read_text().strip()/'manifest.json').read_text())
+    manifest=json.loads((build/'manifest.json').read_text(encoding='utf-8'))
+    old=json.loads((ROOT/(SESSION/'original-build.txt').read_text(encoding='utf-8').strip()/'manifest.json').read_text(encoding='utf-8'))
     hold=pd.read_parquet(build/'holdout.parquet')
     final=pd.read_parquet(build/'forecast.parquet')
     report=manifest['holdout']; old_wape=old['holdout']['WAPE']
-    session=json.loads((SESSION/'session.json').read_text())
+    session=json.loads((SESSION/'session.json').read_text(encoding='utf-8'))
     all_rows=[]
     for folder in [SESSION,SESSION/'structural',SESSION/'econometric',SESSION/'neural',SESSION/'ridge',*sorted(SESSION.glob('macro[0-9]*'))]:
-        for line in (folder/'trials.jsonl').read_text().splitlines():
+        for line in (folder/'trials.jsonl').read_text(encoding='utf-8').splitlines():
             r=json.loads(line)
             all_rows.append({'run':folder.name,'trial':r['trial'],'engine':r['config']['engine'],
                              'origin_2022_09_wape':r['scores'][0]['WAPE'],
@@ -174,7 +174,7 @@ def summarize(build, settings, audit):
             'The selected_model.json file records the exact ensemble settings. The training_trials.csv output contains '
             'trial-level settings and both development scores. holdout.parquet supports row-level recalculation.']
     training_report='\n'.join(lines)+'\n'
-    readme=(ROOT/'README.md').read_text()
+    readme=(ROOT/'README.md').read_text(encoding='utf-8')
     readme=re.sub(r'plan totals \*\*[\d,]+ units',f"plan totals **{manifest['forecast_units']:,} units",readme)
     readme=readme.replace('Python 3.9 on macOS','Python 3.12 on macOS')
     begin=readme.index('## Forecast and validation design')+len('## Forecast and validation design\n\n')

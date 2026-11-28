@@ -70,9 +70,9 @@ class DashboardChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         export(OUT)
-        text = (SITE / 'data.js').read_text()
+        text = (SITE / 'data.js').read_text(encoding='utf-8')
         cls.data = json.loads(text[text.index('=') + 1:text.rindex(';')])
-        cls.manifest = json.loads((OUT / 'manifest.json').read_text())
+        cls.manifest = json.loads((OUT / 'manifest.json').read_text(encoding='utf-8'))
         cls.history = pd.read_parquet(OUT / 'history.parquet')
         cls.forecast = pd.read_parquet(OUT / 'forecast.parquet')
         cls.hold = pd.read_parquet(OUT / 'holdout.parquet')
@@ -80,7 +80,7 @@ class DashboardChecks(unittest.TestCase):
         cls.ledger = pd.read_csv(OUT / 'inventory_stockouts.csv')
 
     def test_page_files_present(self):
-        html = (SITE / 'index.html').read_text()
+        html = (SITE / 'index.html').read_text(encoding='utf-8')
         for name in ['plotly.min.js', 'data.js', 'model.js', 'app.js', 'style.css']:
             self.assertIn(name, html)
             self.assertTrue((SITE / name).exists(), name)
@@ -94,7 +94,7 @@ class DashboardChecks(unittest.TestCase):
         self.assertEqual([g['checks'][c] for c in g['flags']['c']], flags.Check.tolist())
         sku = [self.data['dims']['sku'][self.data['series']['sku'][s]] if s >= 0 else '' for s in g['flags']['s']]
         self.assertEqual(sku, flags.SKU_ID.tolist())
-        self.assertEqual(set(g['validation']) - {'all rows'}, set(json.loads((OUT / 'guardrails.json').read_text())['holdout_validation']) - {'all rows'})
+        self.assertEqual(set(g['validation']) - {'all rows'}, set(json.loads((OUT / 'guardrails.json').read_text(encoding='utf-8'))['holdout_validation']) - {'all rows'})
 
     def test_export_matches_published_build(self):
         d, m = self.data, self.manifest
@@ -132,7 +132,7 @@ class DashboardChecks(unittest.TestCase):
         self.assertEqual(drawn, {f['file'] for f in figures}, 'Stale or missing chart files')
         for f in figures:
             with self.subTest(chart=f['file']):
-                text = (SITE / 'figures' / f['file']).read_text()
+                text = (SITE / 'figures' / f['file']).read_text(encoding='utf-8')
                 self.assertIn('<svg', text[:2000])
                 self.assertTrue(5_000 < len(text) < 1_000_000, len(text))
                 self.assertIn(f['part'], {'history', 'forecast'})
@@ -142,7 +142,7 @@ class DashboardChecks(unittest.TestCase):
         self.assertIn(f"{100 * self.manifest['coverage_80']:.1f}%", coverage['takeaway'])
 
     def test_no_results_typed_into_page(self):
-        code = (SITE / 'app.js').read_text() + (SITE / 'index.html').read_text() + (SITE / 'model.js').read_text()
+        code = (SITE / 'app.js').read_text(encoding='utf-8') + (SITE / 'index.html').read_text(encoding='utf-8') + (SITE / 'model.js').read_text(encoding='utf-8')
         m = self.manifest
         for value in [m['forecast_units'], m['clean_rows'], m['scorable_history'], m['input_rows']['train']]:
             self.assertNotIn(str(value), code)
@@ -154,7 +154,7 @@ class DashboardChecks(unittest.TestCase):
         node = shutil.which('node')
         if not node:
             self.skipTest('Node.js is not installed; calculation cross-check skipped')
-        with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as script:
+        with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as script:
             script.write(NODE)
         try:
             result = subprocess.run([node, script.name, str(SITE / 'data.js'), str(SITE / 'model.js'), json.dumps(CASES)],
@@ -241,7 +241,7 @@ class DashboardChecks(unittest.TestCase):
         guard = pd.read_csv(OUT / 'guardrails.csv', keep_default_na=False)
         self.assertEqual(steps['celeris_guardrail_flags.csv']['lines'], len(guard))
         self.assertEqual(steps['guardrails section']['cards'], 3)
-        self.assertEqual(steps['guardrails section']['limits'], len(json.loads((OUT / 'guardrails.json').read_text())['hard_limits']))
+        self.assertEqual(steps['guardrails section']['limits'], len(json.loads((OUT / 'guardrails.json').read_text(encoding='utf-8'))['hard_limits']))
         chip = steps['anomaly chip']['active']
         self.assertEqual(steps[f"celeris_anomalies_{chip.lower().replace(' ', '_')}.csv"]['lines'], int(self.flags.Type.eq(chip).sum()))
         self.assertNotEqual(steps['family filter']['count'], steps['load overview']['count'])

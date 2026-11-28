@@ -36,7 +36,7 @@ def option(name, rng, config):
 
 
 def main(worker, minutes, threads):
-    data = (ROOT/(SESSION/'original-build.txt').read_text().strip()).resolve()
+    data = (ROOT/(SESSION/'original-build.txt').read_text(encoding='utf-8').strip()).resolve()
     panel = DemandPanel(pd.read_parquet(data/'history.parquet'), load_test(),
                         pd.read_csv(data/'master.csv', keep_default_na=False).set_index('SKU_ID'),
                         pd.read_csv(data/'events_calendar.csv', keep_default_na=False),
@@ -44,12 +44,12 @@ def main(worker, minutes, threads):
     caches = {name: build_cache(panel, name) for name in SOURCES}
     pool = []
     for log in sorted(SESSION.glob('macro[0-2]/trials.jsonl')):
-        pool += [json.loads(line) for line in log.read_text().splitlines()]
+        pool += [json.loads(line) for line in log.read_text(encoding='utf-8').splitlines()]
     top = [r['config'] for r in sorted(pool, key=lambda r: r['selection_wape'])[:12]]
     folder = SESSION/f'macro{worker}'
     folder.mkdir(exist_ok=True)
     journal = folder/'trials.jsonl'
-    history = [json.loads(line) for line in journal.read_text().splitlines()] if journal.exists() else []
+    history = [json.loads(line) for line in journal.read_text(encoding='utf-8').splitlines()] if journal.exists() else []
     names = ['linear', 'bagging', 'extra', 'smooth', 'dense', 'slow']
     end = time.time()+minutes*60
     while time.time() < end:
@@ -78,7 +78,7 @@ def main(worker, minutes, threads):
         r = dict(trial=trial, config=c, scores=scores, selection_wape=float(np.mean([s['WAPE'] for s in scores])),
                  seconds=round(time.monotonic()-started, 2), completed_utc=utc())
         np.savez_compressed(folder/f'pred-{trial:04d}.npz', *predictions)
-        with journal.open('a') as f:
+        with journal.open('a',encoding='utf-8') as f:
             f.write(json.dumps(r, allow_nan=False)+'\n')
         history.append(r)
         print(utc(), worker, trial, list(dict.fromkeys(chosen)), round(r['selection_wape'], 4),

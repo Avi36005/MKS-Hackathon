@@ -14,13 +14,13 @@ from train_session import load_test, ROOT, SESSION, DEV, utc
 def main():
     folder=SESSION/'neural'
     folder.mkdir(exist_ok=True)
-    data=(ROOT/(SESSION/'original-build.txt').read_text().strip()).resolve()
-    deadline=json.loads((SESSION/'session.json').read_text())['end_epoch']
+    data=(ROOT/(SESSION/'original-build.txt').read_text(encoding='utf-8').strip()).resolve()
+    deadline=json.loads((SESSION/'session.json').read_text(encoding='utf-8'))['end_epoch']
     panel=DemandPanel(pd.read_parquet(data/'history.parquet'),load_test(),
                       pd.read_csv(data/'master.csv',keep_default_na=False).set_index('SKU_ID'),
                       pd.read_csv(data/'events_calendar.csv',keep_default_na=False))
     journal=folder/'trials.jsonl'
-    records=[json.loads(line) for line in journal.read_text().splitlines()] if journal.exists() else []
+    records=[json.loads(line) for line in journal.read_text(encoding='utf-8').splitlines()] if journal.exists() else []
     trial=len(records)
     while time.time()<deadline:
         rng=np.random.default_rng(7250+trial)
@@ -43,10 +43,10 @@ def main():
         r=dict(trial=trial,config=c,scores=scores,selection_wape=float(np.mean([s['WAPE'] for s in scores])),
                seconds=round(time.monotonic()-started,2),completed_utc=utc())
         np.savez_compressed(folder/f'pred-{trial:04d}.npz',*forecasts)
-        with journal.open('a') as f:
+        with journal.open('a',encoding='utf-8') as f:
             f.write(json.dumps(r,allow_nan=False)+'\n')
         records.append(r)
-        (folder/'best.json').write_text(json.dumps(min(records,key=lambda r:r['selection_wape']),indent=2))
+        (folder/'best.json').write_text(json.dumps(min(records,key=lambda r:r['selection_wape']),indent=2),encoding='utf-8')
         print(utc(),trial,scores,flush=True)
         trial+=1
 

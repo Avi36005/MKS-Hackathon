@@ -18,7 +18,7 @@ SOURCE=['README.md','requirements.txt','run.py','src/forecasting.py','src/cleani
 
 def package():
     build=(ROOT/'outputs').resolve()
-    result=json.loads((build/'manifest.json').read_text())
+    result=json.loads((build/'manifest.json').read_text(encoding='utf-8'))
     # Ship the dashboard ready to open: its data file is regenerated from this exact build.
     export(build)
     title='Celeris Demand Forecasting & Planning Control Tower'
@@ -37,8 +37,8 @@ def package():
         f'{wape:.2%} weighted absolute percentage error against {baseline:.2%} for seasonal naive, with '
         f'{bias:+.2%} signed bias. The P10–P90 interval covered {coverage:.2%} of observed outcomes. '
         'The pipeline validates every forecast key, non-negative integer quantity, and launch or end-of-life boundary.')
-    run = ('Extract the submission ZIP, then open its project directory on macOS or Linux. Create a Python 3.12 '
-           'virtual environment and activate it. Install dependencies and run the following commands.\n\n'
+    run = ('Extract the submission ZIP, then open its project directory (macOS, Linux or Windows). Create a Python 3.12 '
+           'virtual environment and activate it (Windows: .venv\\Scripts\\activate). Install dependencies and run the following commands.\n\n'
            '```sh\npython -m pip install -r requirements.txt\npython run.py\npython tests/verify.py\npython tests/check_dashboard.py\n```\n\n'
            'Then open project/dashboard/index.html in a web browser. It is a static page that works offline with no server; '
            'it already contains the data for the submitted build, and run.py or src/dashboard.py regenerates it. '
@@ -73,7 +73,7 @@ def package():
         staging=Path(tmp.name+'.ready')
         os.link(tmp.name,staging)
         os.replace(staging,target)
-    (ROOT/'docs'/'HACKEREARTH_SUBMISSION.md').write_text(form)
+    (ROOT/'docs'/'HACKEREARTH_SUBMISSION.md').write_text(form,encoding='utf-8')
     print(f'{rows:,} forecasts; source ZIP {size:,} bytes',flush=True)
 
 

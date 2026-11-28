@@ -46,20 +46,20 @@ def build_cache(panel, name):
 
 
 def main(worker, hours, threads):
-    data=(ROOT/(SESSION/'original-build.txt').read_text().strip()).resolve()
+    data=(ROOT/(SESSION/'original-build.txt').read_text(encoding='utf-8').strip()).resolve()
     panel=DemandPanel(pd.read_parquet(data/'history.parquet'),load_test(),
                       pd.read_csv(data/'master.csv',keep_default_na=False).set_index('SKU_ID'),
                       pd.read_csv(data/'events_calendar.csv',keep_default_na=False),
                       pd.read_csv(data/'macro.csv').set_index('Date'))
     deadline_file=SESSION/'macro_session.json'
     if not deadline_file.exists():
-        deadline_file.write_text(json.dumps({'started_utc':utc(),'end_epoch':time.time()+hours*3600},indent=2))
-    deadline=json.loads(deadline_file.read_text())['end_epoch']
+        deadline_file.write_text(json.dumps({'started_utc':utc(),'end_epoch':time.time()+hours*3600},indent=2),encoding='utf-8')
+    deadline=json.loads(deadline_file.read_text(encoding='utf-8'))['end_epoch']
     caches={name:build_cache(panel,name) for name in SOURCES}
     folder=SESSION/f'macro{worker}'
     folder.mkdir(exist_ok=True)
     journal=folder/'trials.jsonl'
-    history=[json.loads(l) for l in journal.read_text().splitlines()] if journal.exists() else []
+    history=[json.loads(l) for l in journal.read_text(encoding='utf-8').splitlines()] if journal.exists() else []
     while time.time()<deadline:
         trial=len(history)
         rng=np.random.default_rng(90000+1000*worker+trial)
@@ -67,7 +67,7 @@ def main(worker, hours, threads):
         logs=[SESSION/'trials.jsonl',SESSION/'structural'/'trials.jsonl',SESSION/'econometric'/'trials.jsonl']
         logs+=sorted(SESSION.glob('macro*/trials.jsonl'))
         for log in logs:
-            for line in log.read_text().splitlines():
+            for line in log.read_text(encoding='utf-8').splitlines():
                 r=json.loads(line)
                 if r['config']['engine'] in ['catboost','lightgbm']:
                     candidates.append(r)
@@ -95,10 +95,10 @@ def main(worker, hours, threads):
         r=dict(trial=trial,config=c,scores=scores,selection_wape=float(np.mean([s['WAPE'] for s in scores])),
                seconds=round(time.monotonic()-started,2),completed_utc=utc())
         np.savez_compressed(folder/f'pred-{trial:04d}.npz',*predictions)
-        with journal.open('a') as f:
+        with journal.open('a',encoding='utf-8') as f:
             f.write(json.dumps(r,allow_nan=False)+'\n')
         history.append(r)
-        (folder/'best.json').write_text(json.dumps(min(history,key=lambda r:r['selection_wape']),indent=2))
+        (folder/'best.json').write_text(json.dumps(min(history,key=lambda r:r['selection_wape']),indent=2),encoding='utf-8')
         print(utc(),'worker',worker,trial,scores,flush=True)
 
 

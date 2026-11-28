@@ -14,7 +14,7 @@ from train_session import load_test, DEV, ROOT, SESSION
 
 
 def select(session=SESSION):
-    data = (ROOT / (session / 'original-build.txt').read_text().strip()).resolve()
+    data = (ROOT / (session / 'original-build.txt').read_text(encoding='utf-8').strip()).resolve()
     master = pd.read_csv(data/'master.csv', keep_default_na=False).set_index('SKU_ID')
     # Macro indicators are attached so that development feature caches can be rebuilt if missing.
     panel = DemandPanel(pd.read_parquet(data/'history.parquet'),
@@ -41,7 +41,7 @@ def select(session=SESSION):
         path=folder/'trials.jsonl'
         if not path.exists():
             continue
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding='utf-8').splitlines():
             record=json.loads(line)
             # Torch and LightGBM load different OpenMP runtimes. Refitting both in the
             # build process deadlocks, so neural trials stay out of the deployable blend.
@@ -194,5 +194,5 @@ if __name__=='__main__':
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
     settings=select()
-    args.output.write_text(json.dumps(settings,indent=2))
+    args.output.write_text(json.dumps(settings,indent=2),encoding='utf-8')
     print(json.dumps(settings,indent=2))

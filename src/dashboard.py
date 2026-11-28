@@ -82,7 +82,7 @@ def build_data(build):
         path = build / name
         return pd.read_parquet(path) if path.suffix == '.parquet' else pd.read_csv(path, keep_default_na=False)
 
-    manifest = json.loads((build / 'manifest.json').read_text())
+    manifest = json.loads((build / 'manifest.json').read_text(encoding='utf-8'))
     history, future, hold = read('history.parquet'), read('forecast.parquet'), read('holdout.parquet')
     future = future.assign(P90_Value=future.P90 * future.Planning_Price)
     flags, master, quality = read('anomalies.parquet'), read('master.csv'), read('quality.csv')
@@ -246,7 +246,7 @@ def guardrail_data(build, future, sid, fc_months):
     """Hard limits, out-of-distribution flags and their holdout validation from guardrails.py, if present."""
     if not (build / 'guardrails.json').exists():
         return None
-    summary = json.loads((build / 'guardrails.json').read_text())
+    summary = json.loads((build / 'guardrails.json').read_text(encoding='utf-8'))
     flags = pd.read_csv(build / 'guardrails.csv', keep_default_na=False)
     series_of = {(r.SKU_ID, r.Region): sid[(r.SKU_ID, r.Region, r.Sales_Channel, r.Customer_Name)]
                  for r in future[KEY4].drop_duplicates().itertuples(index=False)}

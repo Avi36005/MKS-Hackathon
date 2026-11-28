@@ -212,7 +212,7 @@ def evaluate(out, settings):
                               'short_history_months': SHORT_HISTORY, 'inputs_review': DRIFT_REVIEW,
                               'inputs_severe': DRIFT_SEVERE, 'model_inputs': int(inputs)},
                'holdout_validation': validation}
-    (out/'guardrails.json').write_text(json.dumps(summary, indent=2, allow_nan=False))
+    (out/'guardrails.json').write_text(json.dumps(summary, indent=2, allow_nan=False),encoding='utf-8')
     return {'hard_limits_passed': True, 'flag_count': int(len(flags))}
 
 
@@ -221,6 +221,6 @@ if __name__ == '__main__':
     root = Path(__file__).resolve().parents[1]
     build = Path(sys.argv[1] if len(sys.argv) > 1 else root/'outputs').resolve()
     settings_file = root/'selected_model.json'
-    settings = json.loads(settings_file.read_text()) if settings_file.exists() else None
+    settings = json.loads(settings_file.read_text(encoding='utf-8')) if settings_file.exists() else None
     print(json.dumps(evaluate(build, settings), indent=2))
-    print((build/'guardrails.json').read_text())
+    print((build/'guardrails.json').read_text(encoding='utf-8'))

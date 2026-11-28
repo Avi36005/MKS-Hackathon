@@ -6,6 +6,7 @@ from pathlib import Path
 import hashlib
 import json
 import os
+import shutil
 import tempfile
 import zipfile
 import pandas as pd
@@ -33,6 +34,26 @@ def drivers(history, macro, out):
     pd.DataFrame(rows,columns=['Product_Family','Indicator','Lag','Period','Pairs','Correlation']).to_csv(out/'drivers.csv',index=False)
 
 
+def publish(dest,builds):
+    """Point outputs at the new build: a symbolic link where allowed, otherwise a copied folder (Windows)."""
+    target=ROOT/'outputs'
+    link=builds/('link-'+dest.name)
+    try:
+        link.symlink_to(dest.relative_to(ROOT),target_is_directory=True)
+        os.replace(link,target)
+        return
+    except OSError:
+        if link.is_symlink():
+            link.unlink()
+    copy=builds/('copy-'+dest.name)
+    shutil.copytree(dest,copy)
+    if target.is_symlink() or target.is_file():
+        target.unlink()
+    elif target.exists():
+        shutil.rmtree(target)
+    os.replace(copy,target)
+
+
 def main():
     archives=list(ROOT.glob('data/student_data*.zip'))
     require(len(archives)==1,'Expected one original student_data ZIP')
@@ -50,7 +71,7 @@ def main():
         print('Evaluating two 19-month windows and forecasting the supplied test keys',flush=True)
         drivers(history,macro,out)
         settings_file=ROOT/'selected_model.json'
-        settings=json.loads(settings_file.read_text()) if settings_file.exists() else None
+        settings=json.loads(settings_file.read_text(encoding='utf-8')) if settings_file.exists() else None
         result=forecast(history,test,master,macro,files['events_calendar'],out,settings)
         for name in ['inventory_stockouts','events_calendar']:
             files[name].to_csv(out/(name+'.csv'),index=False)
@@ -59,12 +80,10 @@ def main():
         from guardrails import evaluate as check_guardrails
         result['guardrails']=check_guardrails(out,settings)
         result.update(archive_sha256=hashlib.sha256(archives[0].read_bytes()).hexdigest(),input_rows={k:len(v) for k,v in files.items()},clean_rows=len(history),scorable_history=int(history.Demand.notna().sum()))
-        (out/'manifest.json').write_text(json.dumps(result,indent=2,allow_nan=False))
+        (out/'manifest.json').write_text(json.dumps(result,indent=2,allow_nan=False),encoding='utf-8')
         dest=builds/('build-'+out.name)
         out.rename(dest)
-        link=builds/('link-'+out.name)
-        link.symlink_to(dest.relative_to(ROOT))
-        os.replace(link,ROOT/'outputs')
+        publish(dest,builds)
         # Refresh the static dashboard from the build that was just published.
         export_dashboard(ROOT/'outputs')
         print(json.dumps(result,indent=2))

@@ -87,7 +87,7 @@ class ForecastChecks(unittest.TestCase):
         horizons = pd.PeriodIndex(hold.Date,freq='M').asi8 - origins[1].ordinal
         np.testing.assert_array_equal(horizons,hold.Horizon)
         self.assertEqual(set(horizons),set(range(1,20)))
-        result = json.loads((OUT / 'manifest.json').read_text())
+        result = json.loads((OUT / 'manifest.json').read_text(encoding='utf-8'))
         self.assertAlmostEqual((hold.P50-hold.Demand).abs().sum()/hold.Demand.sum(),result['holdout']['WAPE'])
         self.assertAlmostEqual((hold.P50-hold.Demand).sum()/hold.Demand.sum(),result['holdout']['Bias'])
         self.assertAlmostEqual(hold.Demand.between(hold.P10,hold.P90).mean(),result['coverage_80'])
@@ -105,9 +105,9 @@ class GuardrailChecks(unittest.TestCase):
         cls.origin = cls.history.Date.max()
 
     def test_published_guardrails_agree_with_files(self):
-        summary = json.loads((OUT / 'guardrails.json').read_text())
+        summary = json.loads((OUT / 'guardrails.json').read_text(encoding='utf-8'))
         flags = pd.read_csv(OUT / 'guardrails.csv', keep_default_na=False)
-        manifest = json.loads((OUT / 'manifest.json').read_text())
+        manifest = json.loads((OUT / 'manifest.json').read_text(encoding='utf-8'))
         self.assertTrue(all(limit['passed'] for limit in summary['hard_limits']))
         self.assertEqual(manifest['guardrails'], {'hard_limits_passed': True, 'flag_count': len(flags)})
         counts = flags.groupby(['Check', 'Severity']).size()
@@ -161,6 +161,35 @@ class GuardrailChecks(unittest.TestCase):
         self.assertIn(('B', '2026-12', 'inputs', 'severe'), found)
         # A zero forecast is never flagged for input drift, and a silenced series is not also a level drop.
         self.assertFalse(((flags.SKU_ID == 'A') & flags.Check.isin(['inputs', 'jump_down'])).any())
+
+
+
+class PublishChecks(unittest.TestCase):
+    def test_publish_without_symlinks(self):
+        # Windows without Developer Mode cannot create symbolic links; outputs becomes a copied folder.
+        import tempfile
+        import sys
+        from unittest import mock
+        sys.path.insert(0, str(ROOT))
+        import run
+        saved = run.ROOT
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                run.ROOT = Path(d)
+                builds = run.ROOT / 'runs'
+                for name in ['build-a', 'build-b', 'build-c']:
+                    (builds / name).mkdir(parents=True)
+                    (builds / name / 'submission.csv').write_text(name, encoding='utf-8')
+                run.publish(builds / 'build-a', builds)
+                with mock.patch.object(Path, 'symlink_to', side_effect=OSError('symlinks not permitted')):
+                    run.publish(builds / 'build-b', builds)
+                    self.assertFalse((run.ROOT / 'outputs').is_symlink())
+                    self.assertEqual((run.ROOT / 'outputs' / 'submission.csv').read_text(encoding='utf-8'), 'build-b')
+                    run.publish(builds / 'build-c', builds)
+                    self.assertEqual((run.ROOT / 'outputs' / 'submission.csv').read_text(encoding='utf-8'), 'build-c')
+                self.assertEqual(sorted(p.name for p in builds.iterdir()), ['build-a', 'build-b', 'build-c'])
+        finally:
+            run.ROOT = saved
 
 
 if __name__ == '__main__':
