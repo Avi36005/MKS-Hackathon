@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Celeris · Demand planning</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-status="loading">
+  <header class="top">
+    <div>
+      <h1>Celeris Automobili <span class="thin">Demand planning</span></h1>
+      <p class="sub" id="span"></p>
+    </div>
+    <div class="build" id="build"></div>
+  </header>
+  <div class="bar">
+    <form class="filters" id="filters" autocomplete="off"></form>
+    <nav class="tabs" id="tabs" aria-label="Views"></nav>
+  </div>
+  <main id="view" tabindex="-1"></main>
+  <noscript><p class="empty">This dashboard needs JavaScript.</p></noscript>
+  <script src="plotly.min.js"></script>
+  <script src="data.js"></script>
+  <script src="model.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
